@@ -1066,4 +1066,41 @@
       });
     }
   }
+
+  // Harga dari halaman admin (Supabase). Kalau gagal dimuat, harga bawaan tetap dipakai.
+  fetch(SUPABASE_URL + "/rest/v1/settings?id=eq.1&select=data", { headers: SUPA_HEADERS, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => {
+      const saved = rows[0] && rows[0].data;
+      if (!saved) return;
+      const modals = { "Joki Mobile Legend": "rankModal", "Joki Gendong": "gendongModal", "Joki Montage": "montageModal", "Joki Classic / CLWR": "classicModal" };
+      Object.keys(modals).forEach((service, n) => {
+        ["ID", "MY"].forEach((region) => {
+          PRICING[service].packages[region].forEach((item) => {
+            const v = Number(saved[service + "|" + region + "|" + item[0]]);
+            if (v > 0) item[1] = v;
+          });
+        });
+        const ids = PRICING[service].packages.ID;
+        $$("#" + modals[service] + " .price-row__pick").forEach((btn) => {
+          const block = btn.closest(".price-block");
+          const region = (block && block.dataset.region) || "ID";
+          const find = (r) => PRICING[service].packages[r].find((x) => x[0] === btn.dataset.package);
+          const price = btn.parentElement.querySelector(".price");
+          const item = find(region);
+          if (!item) return;
+          price.firstChild.textContent = priceText(item[1], region);
+          const extra = price.querySelector("em");
+          if (service === "Joki Montage" && extra) extra.textContent = "· RM " + find("MY")[1].toLocaleString("id-ID");
+        });
+        const card = $$(".service__price")[n];
+        if (card) card.firstChild.textContent = "dari " + IDR(Math.min(...ids.map((x) => x[1])));
+      });
+      const rank = PRICING["Joki Mobile Legend"].packages.ID;
+      $$(".rank-node__price").forEach((el, i) => (el.textContent = IDR(rank[i][1])));
+      $(".hero__badge-price").firstChild.textContent = IDR(Math.min(...rank.map((x) => x[1])));
+      ["orderPackage", "rankFrom"].forEach((id) => document.getElementById(id).dispatchEvent(new Event("change")));
+      calcPrice();
+    })
+    .catch(() => {});
 })();

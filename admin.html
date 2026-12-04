@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin RizzzStore</title>
+<style>body{max-width:520px;margin:auto;padding:16px;background:#0a0b0d;color:#eee;font:15px system-ui}input,button{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;border-radius:8px;border:1px solid #444;font:inherit}input{background:#14171b;color:#eee}</style></head><body>
+<h2>Admin Harga</h2><p id="msg"></p>
+<form id="login"><input id="email" type="email" placeholder="Email" required><input id="pass" type="password" placeholder="Password" required><button>Masuk</button></form>
+<form id="prices" hidden><div id="list"></div><button>Simpan harga</button></form>
+<script>
+"use strict";
+const SUPABASE_URL = "https://rxjtlfqhannwlcxbalny.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_PizOBYcrKA5DilDZw_JEcg_VtgKN6wN";
+
+  const PRICING = {
+    "Joki Mobile Legend": {
+      qtyLabel: "Jumlah bintang",
+      packages: {
+        ID: [["EPIC", 3000], ["LEGEND", 5000], ["MYTHIC", 7000], ["HONOR", 10000], ["GLORY", 12000], ["IMMO", 15000]],
+        MY: [["EPIC", 0.6], ["LEGEND", 1.15], ["MYTHIC", 1.6], ["HONOR", 2.29], ["GLORY", 2.75], ["IMMO", 3.44]],
+      },
+    },
+    "Joki Gendong": {
+      qtyLabel: "Jumlah bintang",
+      packages: {
+        ID: [["EPIC", 5000], ["LEGEND", 7000], ["MYTHIC", 9000], ["HONOR", 12000], ["GLORY", 15000], ["IMMO", 18000]],
+        MY: [["EPIC", 1.15], ["LEGEND", 1.6], ["MYTHIC", 2.06], ["HONOR", 2.75], ["GLORY", 3.44], ["IMMO", 4.12]],
+      },
+    },
+    "Joki Montage": {
+      qtyLabel: "Jumlah paket",
+      packages: {
+        ID: [["InGame · 30 detik", 20000], ["InGame · 40 detik", 25000], ["InGame · 1 menit", 35000], ["Replay · 30 detik", 30000], ["Replay · 40 detik", 35000], ["Replay · 1 menit", 45000]],
+        MY: [["InGame · 30 detik", 4.5], ["InGame · 40 detik", 5.6], ["InGame · 1 menit", 7.9], ["Replay · 30 detik", 6.8], ["Replay · 40 detik", 7.9], ["Replay · 1 menit", 10.3]],
+      },
+    },
+    "Joki Classic / CLWR": {
+      qtyLabel: "Jumlah paket",
+      packages: {
+        ID: [["Classic / Win — Honor", 5000], ["Classic / Win — Glory", 6000], ["Classic 10x Wins", 40000], ["Classic 10x Wins — Honor", 47000], ["Classic 10x Wins — Glory", 50000]],
+        MY: [],
+      },
+    },
+  };
+
+  
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $("msg").textContent = t; window.scrollTo(0, 0); };
+let token = "";
+async function api(path, options = {}) {
+  const res = await fetch(SUPABASE_URL + path, { ...options, cache: "no-store", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + (token || SUPABASE_KEY), "Content-Type": "application/json", ...options.headers } });
+  if (!res.ok) throw new Error(res.status);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    token = (await api("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: $("email").value, password: $("pass").value }) })).access_token;
+    const rows = await api("/rest/v1/settings?id=eq.1&select=data");
+    const saved = (rows[0] && rows[0].data) || {};
+    for (const [service, cfg] of Object.entries(PRICING)) {
+      $("list").insertAdjacentHTML("beforeend", "<h3>" + service + "</h3>");
+      for (const [region, items] of Object.entries(cfg.packages)) {
+        for (const [name, price] of items) {
+          const key = service + "|" + region + "|" + name;
+          const label = document.createElement("label");
+          label.textContent = name + (region === "MY" ? " (RM)" : " (Rp)");
+          const input = Object.assign(document.createElement("input"), { name: key, type: "number", step: "any", min: "0.01", required: true, value: saved[key] || price });
+          label.append(input);
+          $("list").append(label);
+        }
+      }
+    }
+    $("login").hidden = true;
+    $("prices").hidden = false;
+    say("Berhasil masuk.");
+  } catch (err) { say("Gagal masuk. Cek email, password, dan tabel settings."); }
+};
+$("prices").onsubmit = async (e) => {
+  e.preventDefault();
+  const data = {};
+  new FormData(e.target).forEach((v, k) => (data[k] = Number(v)));
+  try {
+    const rows = await api("/rest/v1/settings?id=eq.1", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ data }) });
+    if (!rows.length) throw new Error("ditolak");
+    say("Tersimpan. Muat ulang website untuk melihat harga baru.");
+  } catch (err) { say("Gagal menyimpan. Cek email di SQL, atau login ulang."); }
+};
+</script></body></html>
