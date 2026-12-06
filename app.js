@@ -1011,6 +1011,33 @@
       section.className = "section shell";
       section.id = "akun";
       const grid = make("div", "", "display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))");
+      // Menu bagikan bawaan HP (status WA, Instagram, dll). Kalau tidak didukung, buka WhatsApp.
+      const catalogUrl = location.origin + "/#akun";
+      const share = async (text, photoUrl) => {
+        const message = text + "\n" + catalogUrl;
+        if (!navigator.share) {
+          window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener");
+          return;
+        }
+        let data = { text: message };
+        try {
+          if (photoUrl) {
+            const blob = await (await fetch(photoUrl)).blob();
+            const file = new File([blob], "akun." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) data = { files: [file], text: message };
+          }
+          await navigator.share(data);
+        } catch (e) {
+          if (e.name !== "AbortError") window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener");
+        }
+      };
+      const shareButton = (label, text, photoUrl) => {
+        const btn = make("button", label, "margin-top:10px");
+        btn.type = "button";
+        btn.className = "btn btn--ghost btn--block";
+        btn.addEventListener("click", () => share(text, photoUrl));
+        return btn;
+      };
       rows.forEach((a) => {
         const card = make("div", "", a.sold ? "opacity:.5" : "");
         card.className = "panel";
@@ -1039,13 +1066,18 @@
           link.href = "https://wa.me/" + WHATSAPP;
           card.append(link);
         }
+        if (!a.sold) card.append(shareButton("Bagikan",
+          "RIZZZPEDIA X FOCA STORE\n" + a.title + "\nRank: " + a.rank + " · Skin: " + a.skins + "\nHarga: " + IDR(a.price),
+          a.photo ? SUPABASE_URL + "/storage/v1/object/public/akun/" + encodeURIComponent(a.photo) : ""));
         grid.append(card);
       });
       section.append(make("p", "Jual beli akun · Katalog", ""), make("h2", "RIZZZPEDIA X FOCA STORE"),
         make("p", "Baca dan sepakati aturan transaksi dengan admin sebelum membayar.", "margin-bottom:16px"), grid);
       section.children[0].className = "eyebrow";
       section.children[1].className = "section-title";
+      section.append(shareButton("Bagikan katalog", "Cek katalog akun RIZZZPEDIA X FOCA STORE"));
       $("main").insertBefore(section, $("#order"));
+      if (location.hash === "#akun") section.scrollIntoView();
     })
     .catch(() => {});
 })();
