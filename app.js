@@ -1041,7 +1041,7 @@
         }
         grid.append(card);
       });
-      section.append(make("p", "Jual beli akun", ""), make("h2", "Katalog akun"),
+      section.append(make("p", "Jual beli akun · Katalog", ""), make("h2", "RIZZZPEDIA X FOCA STORE"),
         make("p", "Baca dan sepakati aturan transaksi dengan admin sebelum membayar.", "margin-bottom:16px"), grid);
       section.children[0].className = "eyebrow";
       section.children[1].className = "section-title";
