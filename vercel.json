@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "rizzzstore-joki.vercel.app"
+        }
+      ],
+      "destination": "https://rizzzstore.my.id/:path",
+      "permanent": true
+    }
+  ]
+}
