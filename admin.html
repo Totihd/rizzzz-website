@@ -7,6 +7,9 @@
 <details open><summary>Order</summary>
 <form id="newOrder"><input id="oName" placeholder="Nama pembeli" required><select id="oService"></select><button>Buat kode order</button></form>
 <div id="orders"></div></details>
+<details><summary>Katalog akun</summary>
+<form id="newAccount"><input id="aTitle" placeholder="Judul, contoh: Akun Mythic 80 skin" maxlength="60" required><input id="aRank" placeholder="Rank" maxlength="30" required><input id="aSkins" type="number" min="0" placeholder="Jumlah skin" required><input id="aPrice" type="number" min="1" placeholder="Harga (Rp), tanpa titik" required><textarea id="aDesc" placeholder="Keterangan. JANGAN tulis email atau password." maxlength="300"></textarea><label>Foto (maks. 3 MB)<input id="aPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Tambah akun</button></form>
+<div id="accounts"></div></details>
 <details><summary>Ulasan</summary><div id="reviews"></div></details>
 <details><summary>Banner, WhatsApp, dan harga</summary>
 <form id="prices"><label>Nomor WhatsApp (62...)<input id="wa" inputmode="numeric" pattern="6[02][0-9]{7,13}" required></label>
@@ -87,6 +90,7 @@ $("login").onsubmit = async (e) => {
     $("bannerText").value = saved._bannerText || "";
     Object.keys(PRICING).forEach((s) => $("oService").add(new Option(s)));
     loadOrders().catch(() => ($("orders").textContent = "Order gagal dimuat. Sudah jalankan SQL fitur?"));
+    loadAccounts().catch(() => ($("accounts").textContent = "Katalog gagal dimuat. Sudah jalankan SQL katalog?"));
     loadReviews().catch(() => ($("reviews").textContent = "Ulasan gagal dimuat."));
     say("Berhasil masuk.");
   } catch (err) { say("Gagal masuk. Cek email, password, dan tabel settings."); }
@@ -157,4 +161,39 @@ async function loadReviews() {
     $("reviews").append(box);
   });
 }
+
+async function loadAccounts() {
+  const rows = await api("/rest/v1/accounts?select=*&order=created_at.desc&limit=50");
+  $("accounts").replaceChildren();
+  rows.forEach((a) => {
+    const box = el("div");
+    box.className = "item";
+    const path = "/rest/v1/accounts?id=eq." + a.id;
+    box.append(el("p", "#" + a.id + " " + a.title + " · Rp " + a.price.toLocaleString("id-ID") + (a.sold ? " · TERJUAL" : " · Tersedia")),
+      button(a.sold ? "Tandai tersedia" : "Tandai terjual", async () => { await change(path, "PATCH", { sold: !a.sold }); await loadAccounts(); }),
+      button("Hapus akun", async () => {
+        if (!confirm("Hapus " + a.title + "?")) return;
+        await change(path, "DELETE");
+        if (a.photo) await api("/storage/v1/object/akun/" + a.photo, { method: "DELETE" }).catch(() => {});
+        await loadAccounts();
+      }));
+    $("accounts").append(box);
+  });
+}
+$("newAccount").onsubmit = async (e) => {
+  e.preventDefault();
+  const file = $("aPhoto").files[0];
+  try {
+    let photo = "";
+    if (file) {
+      if (file.size > 3 * 1024 * 1024) return say("Foto terlalu besar, maksimal 3 MB.");
+      photo = Date.now() + "." + (file.type.split("/")[1] || "jpg");
+      await api("/storage/v1/object/akun/" + photo, { method: "POST", headers: { "Content-Type": file.type }, body: file });
+    }
+    await change("/rest/v1/accounts", "POST", { title: $("aTitle").value.trim(), rank: $("aRank").value.trim(), skins: Number($("aSkins").value), price: Number($("aPrice").value), description: $("aDesc").value.trim(), photo });
+    e.target.reset();
+    say("Akun ditambahkan ke katalog.");
+    await loadAccounts();
+  } catch (err) { say("Gagal menambah akun. Sudah jalankan SQL katalog?"); }
+};
 </script></body></html>

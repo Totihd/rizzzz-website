@@ -995,4 +995,57 @@
       calcPrice();
     })
     .catch(() => {});
+
+  // Katalog jual beli akun. Bagian ini hanya muncul kalau ada akun yang ditambahkan admin.
+  fetch(SUPABASE_URL + "/rest/v1/accounts?select=*&order=sold.asc,created_at.desc&limit=40", { headers: SUPA_HEADERS, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => {
+      if (!rows.length) return;
+      const make = (tag, text, css) => {
+        const node = document.createElement(tag);
+        if (text) node.textContent = text;
+        if (css) node.style.cssText = css;
+        return node;
+      };
+      const section = make("section");
+      section.className = "section shell";
+      section.id = "akun";
+      const grid = make("div", "", "display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))");
+      rows.forEach((a) => {
+        const card = make("div", "", a.sold ? "opacity:.5" : "");
+        card.className = "panel";
+        if (a.photo) {
+          const img = make("img", "", "width:100%;height:auto;border-radius:10px");
+          img.src = SUPABASE_URL + "/storage/v1/object/public/akun/" + encodeURIComponent(a.photo);
+          img.alt = a.title;
+          img.loading = "lazy";
+          card.append(img);
+        }
+        card.append(
+          make("h3", a.title),
+          make("p", "Rank: " + a.rank + " · Skin: " + a.skins),
+          make("p", a.description, "white-space:pre-line;opacity:.8"),
+          make("p", IDR(a.price), "font-weight:700;font-size:20px;margin:8px 0")
+        );
+        if (a.sold) card.append(make("strong", "TERJUAL"));
+        else {
+          const link = make("a", "Tanya admin");
+          link.className = "btn btn--primary btn--block";
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.addEventListener("click", () => {
+            link.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Halo, saya mau tanya akun #" + a.id + " " + a.title + " (" + IDR(a.price) + ")");
+          });
+          link.href = "https://wa.me/" + WHATSAPP;
+          card.append(link);
+        }
+        grid.append(card);
+      });
+      section.append(make("p", "Jual beli akun", ""), make("h2", "Katalog akun"),
+        make("p", "Baca dan sepakati aturan transaksi dengan admin sebelum membayar.", "margin-bottom:16px"), grid);
+      section.children[0].className = "eyebrow";
+      section.children[1].className = "section-title";
+      $("main").insertBefore(section, $("#order"));
+    })
+    .catch(() => {});
 })();
