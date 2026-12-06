@@ -3,7 +3,7 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const WHATSAPP = "6282289148143";
+  let WHATSAPP = "6282289148143";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const yearEl = $("#year");
@@ -594,24 +594,33 @@
   ];
 
   function renderTransactions() {
-    simpleContent.innerHTML = "";
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "eyebrow";
-    eyebrow.textContent = "RizzzStore.id";
-    const title = document.createElement("h2");
-    title.className = "section-title";
-    title.textContent = "Cek Transaksi";
-    const text = document.createElement("p");
-    text.className = "section-lead";
-    text.textContent = "Fitur pengecekan otomatis belum terhubung ke sistem pesanan. Untuk memastikan status order, hubungi admin melalui WhatsApp.";
-    const btn = document.createElement("a");
-    btn.className = "btn btn--primary";
-    btn.style.marginTop = "18px";
-    btn.href = `https://wa.me/${WHATSAPP}`;
-    btn.target = "_blank";
-    btn.rel = "noopener";
-    btn.textContent = "Hubungi admin WhatsApp";
-    simpleContent.append(eyebrow, title, text, btn);
+    simpleContent.innerHTML =
+      '<p class="eyebrow">RizzzStore.id</p><h2 class="section-title">Cek Transaksi</h2>' +
+      '<p class="section-lead">Masukkan kode order dari admin.</p>' +
+      '<form><input class="input" required maxlength="20" placeholder="Contoh: RZ-AB12CD34" aria-label="Kode order">' +
+      '<button class="btn btn--primary btn--block" type="submit" style="margin-top:12px">Cek status</button></form>' +
+      '<p class="section-lead" aria-live="polite" style="white-space:pre-line"></p>';
+    const form = simpleContent.querySelector("form");
+    const out = simpleContent.lastElementChild;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      out.textContent = "Mencari...";
+      try {
+        const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/cek_order", {
+          method: "POST", headers: SUPA_HEADERS,
+          body: JSON.stringify({ kode: form.querySelector("input").value }),
+        });
+        if (!res.ok) throw new Error(res.status);
+        const row = (await res.json())[0];
+        out.textContent = row
+          ? "Layanan: " + row.service + "\nStatus: " + row.status +
+            (row.note ? "\nCatatan: " + row.note : "") +
+            "\nDiperbarui: " + new Date(row.updated_at).toLocaleString("id-ID")
+          : "Kode tidak ditemukan. Periksa lagi atau hubungi admin.";
+      } catch (e) {
+        out.textContent = "Gagal mengecek. Coba lagi nanti.";
+      }
+    });
   }
 
   function renderHelp() {
@@ -894,137 +903,6 @@
     calcWinrate(); calcSpin("mw"); calcSpin("z"); calcPrice(); calcRank();
   }
 
-  const spinModal = $("#spinModal");
-  const spinFab = $("#spinFab");
-  const spinWheel = $("#spinWheel");
-  const spinBtn = $("#spinBtn");
-  const spinResult = $("#spinResult");
-  const spinDiscount = $("#spinDiscount");
-  const spinCode = $("#spinCode");
-  const spinOrderBtn = $("#spinOrderBtn");
-  const spinNote = $("#spinNote");
-  const spinHeading = $("#spinResultHeading");
-  const spinDesc = $("#spinResultDesc");
-
-  if (spinModal && spinFab && spinWheel && spinBtn) {
-    const prizes = [
-      { label: "100%", discount: 100, weight: 0.1 },
-      { label: "90%", discount: 90, weight: 0.1 },
-      { label: "80%", discount: 80, weight: 0.1 },
-      { label: "70%", discount: 70, weight: 1 },
-      { label: "60%", discount: 60, weight: 2 },
-      { label: "50%", discount: 50, weight: 4 },
-      { label: "40%", discount: 40, weight: 7 },
-      { label: "30%", discount: 30, weight: 10 },
-      { label: "20%", discount: 20, weight: 15 },
-      { label: "10%", discount: 10, weight: 20 },
-      { label: "ZONK", discount: 0, weight: 40.7 },
-    ];
-    const segment = 360 / prizes.length;
-    let spinning = false;
-    let currentPrize = null;
-
-    const SVG_NS = "http://www.w3.org/2000/svg";
-    const wedges = document.createElementNS(SVG_NS, "svg");
-    wedges.setAttribute("viewBox", "0 0 100 100");
-    wedges.setAttribute("class", "wheel__svg");
-    wedges.setAttribute("aria-hidden", "true");
-    const shades = ["#1a1e23", "#14171b"];
-    const rad = (deg) => (deg * Math.PI) / 180;
-    prizes.forEach((prize, i) => {
-      const a0 = rad(i * segment - 90);
-      const a1 = rad((i + 1) * segment - 90);
-      const path = document.createElementNS(SVG_NS, "path");
-      path.setAttribute(
-        "d",
-        "M50 50 L" +
-          (50 + 50 * Math.cos(a0)).toFixed(3) + " " + (50 + 50 * Math.sin(a0)).toFixed(3) +
-          " A50 50 0 0 1 " +
-          (50 + 50 * Math.cos(a1)).toFixed(3) + " " + (50 + 50 * Math.sin(a1)).toFixed(3) + " Z"
-      );
-      path.setAttribute("fill", shades[i % 2]);
-      wedges.appendChild(path);
-    });
-    spinWheel.appendChild(wedges);
-
-    prizes.forEach((prize, i) => {
-      const el = document.createElement("span");
-      el.className = "wheel__label" + (prize.label === "ZONK" ? " wheel__label--zonk" : "");
-      el.textContent = prize.label;
-      el.style.transform = `rotate(${i * segment + segment / 2}deg)`;
-      spinWheel.appendChild(el);
-    });
-
-    const dayKey = () => {
-      const d = new Date();
-      return "rzSpin_" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    };
-
-    const showPrize = (saved) => {
-      currentPrize = saved.prize;
-      const zonk = currentPrize === 0;
-      spinHeading.textContent = zonk ? "Yahh, zonk dulu" : "Kamu mendapatkan";
-      spinDiscount.textContent = zonk ? "ZONK" : currentPrize + "% DISKON";
-      spinDesc.textContent = zonk ? "Belum dapat diskon kali ini. Coba lagi besok." : "Kode promo kamu:";
-      spinCode.textContent = saved.code || "";
-      spinCode.style.display = zonk ? "none" : "inline-block";
-      spinOrderBtn.style.display = zonk ? "none" : "block";
-      spinResult.hidden = false;
-    };
-
-    const restore = () => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(dayKey()) || "null");
-        if (saved && typeof saved.prize === "number") {
-          showPrize(saved);
-          spinBtn.disabled = true;
-          spinBtn.textContent = "Kamu sudah putar hari ini";
-          spinNote.textContent = "Hasil putaran tersimpan di browser ini. Diskon harus dikonfirmasi admin.";
-        }
-      } catch (e) {  }
-    };
-
-    spinFab.addEventListener("click", () => openModal("spinModal"));
-    spinBtn.addEventListener("click", () => {
-      if (spinning || spinBtn.disabled) return;
-      spinning = true;
-      spinBtn.disabled = true;
-      spinBtn.textContent = "Roda sedang berputar...";
-      spinResult.hidden = true;
-
-      const r = Math.random() * 100;
-      let acc = 0, idx = prizes.length - 1;
-      for (let i = 0; i < prizes.length; i++) {
-        acc += prizes[i].weight;
-        if (r < acc) { idx = i; break; }
-      }
-      currentPrize = prizes[idx].discount;
-      const finalAngle = 360 * 6 + (360 - (idx * segment + segment / 2));
-      spinWheel.style.transform = "rotate(" + finalAngle + "deg)";
-
-      setTimeout(() => {
-        spinning = false;
-        const code = currentPrize === 0 ? "" : "RZ-" + Math.random().toString(36).slice(2, 6).toUpperCase();
-        showPrize({ prize: currentPrize, code });
-        spinBtn.textContent = "Kamu sudah putar hari ini";
-        spinNote.textContent = currentPrize === 0
-          ? "Kamu mendapatkan ZONK. Terima kasih sudah ikut event! Putaran berikutnya tersedia besok."
-          : "Simpan kode dan hubungi admin untuk konfirmasi layanan, batas diskon, dan masa berlaku.";
-        try { localStorage.setItem(dayKey(), JSON.stringify({ prize: currentPrize, code })); } catch (e) {  }
-      }, 4300);
-    });
-
-    spinOrderBtn.addEventListener("click", () => {
-      if (!currentPrize) return;
-      const message =
-        "Halo admin RIZZZSTORE.ID! Aku ikut event Lucky Spin dan mendapat kode promo: " +
-        spinCode.textContent + " dengan hadiah " + currentPrize + "% diskon. Mohon konfirmasi syarat, layanan yang berlaku, dan masa promo.";
-      window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-    });
-
-    restore();
-  }
-
   const rankTrack = $("#rankTrack");
   const rankFill = $("#rankFill");
 
@@ -1073,6 +951,20 @@
     .then((rows) => {
       const saved = rows[0] && rows[0].data;
       if (!saved) return;
+      if (saved._wa) {
+        WHATSAPP = String(saved._wa);
+        $$('a[href^="https://wa.me/"]').forEach((a) => (a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + WHATSAPP)));
+      }
+      if (saved._bannerOn && saved._bannerText) {
+        const banner = document.createElement("div");
+        banner.className = "shell";
+        banner.id = "promoBanner";
+        const box = document.createElement("p");
+        box.textContent = saved._bannerText;
+        box.style.cssText = "margin:16px 0 0;padding:12px 16px;border:1px solid #3b7bff;border-radius:12px;background:#111a2e;color:#fff;text-align:center;font-weight:600";
+        banner.append(box);
+        $("main").prepend(banner);
+      }
       const modals = { "Joki Mobile Legend": "rankModal", "Joki Gendong": "gendongModal", "Joki Montage": "montageModal", "Joki Classic / CLWR": "classicModal" };
       Object.keys(modals).forEach((service, n) => {
         ["ID", "MY"].forEach((region) => {

@@ -1,9 +1,19 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin RizzzStore</title>
-<style>body{max-width:520px;margin:auto;padding:16px;background:#0a0b0d;color:#eee;font:15px system-ui}input,button{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;border-radius:8px;border:1px solid #444;font:inherit}input{background:#14171b;color:#eee}</style></head><body>
-<h2>Admin Harga</h2><p id="msg"></p>
+<style>body{max-width:520px;margin:auto;padding:16px;background:#0a0b0d;color:#eee;font:15px system-ui}input,button,select,textarea{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;border-radius:8px;border:1px solid #444;font:inherit}input,select,textarea{background:#14171b;color:#eee}[hidden]{display:none}.item{border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px}input[type=checkbox]{width:auto;margin-right:8px}summary{padding:12px 0;font-weight:700;font-size:17px}</style></head><body>
+<h2>Admin RizzzStore</h2><p id="msg"></p>
 <form id="login"><input id="email" type="email" placeholder="Email" required><input id="pass" type="password" placeholder="Password" required><button>Masuk</button></form>
-<form id="prices" hidden><div id="list"></div><button>Simpan harga</button></form>
+<div id="panel" hidden>
+<details open><summary>Order</summary>
+<form id="newOrder"><input id="oName" placeholder="Nama pembeli" required><select id="oService"></select><button>Buat kode order</button></form>
+<div id="orders"></div></details>
+<details><summary>Ulasan</summary><div id="reviews"></div></details>
+<details><summary>Banner, WhatsApp, dan harga</summary>
+<form id="prices"><label>Nomor WhatsApp (62...)<input id="wa" inputmode="numeric" pattern="6[02][0-9]{7,13}" required></label>
+<label><input type="checkbox" id="bannerOn">Tampilkan banner promo</label>
+<label>Tulisan banner<input id="bannerText" maxlength="150"></label>
+<div id="list"></div><button>Simpan</button></form></details>
+</div>
 <script>
 "use strict";
 const SUPABASE_URL = "https://rxjtlfqhannwlcxbalny.supabase.co";
@@ -46,6 +56,7 @@ const say = (t) => { $("msg").textContent = t; window.scrollTo(0, 0); };
 let token = "";
 async function api(path, options = {}) {
   const res = await fetch(SUPABASE_URL + path, { ...options, cache: "no-store", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + (token || SUPABASE_KEY), "Content-Type": "application/json", ...options.headers } });
+  if (res.status === 401 && token) say("Sesi habis. Muat ulang halaman lalu login lagi.");
   if (!res.ok) throw new Error(res.status);
   const text = await res.text();
   return text ? JSON.parse(text) : null;
@@ -70,7 +81,13 @@ $("login").onsubmit = async (e) => {
       }
     }
     $("login").hidden = true;
-    $("prices").hidden = false;
+    $("panel").hidden = false;
+    $("wa").value = saved._wa || "6282289148143";
+    $("bannerOn").checked = !!saved._bannerOn;
+    $("bannerText").value = saved._bannerText || "";
+    Object.keys(PRICING).forEach((s) => $("oService").add(new Option(s)));
+    loadOrders().catch(() => ($("orders").textContent = "Order gagal dimuat. Sudah jalankan SQL fitur?"));
+    loadReviews().catch(() => ($("reviews").textContent = "Ulasan gagal dimuat."));
     say("Berhasil masuk.");
   } catch (err) { say("Gagal masuk. Cek email, password, dan tabel settings."); }
 };
@@ -78,10 +95,66 @@ $("prices").onsubmit = async (e) => {
   e.preventDefault();
   const data = {};
   new FormData(e.target).forEach((v, k) => (data[k] = Number(v)));
+  data._wa = $("wa").value;
+  data._bannerOn = $("bannerOn").checked;
+  data._bannerText = $("bannerText").value.trim();
   try {
     const rows = await api("/rest/v1/settings?id=eq.1", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ data }) });
     if (!rows.length) throw new Error("ditolak");
-    say("Tersimpan. Muat ulang website untuk melihat harga baru.");
+    say("Tersimpan. Muat ulang website untuk melihat perubahan.");
   } catch (err) { say("Gagal menyimpan. Cek email di SQL, atau login ulang."); }
 };
+
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text || "" });
+const button = (text, action) => Object.assign(el("button", text), { type: "button", onclick: () => action().catch(() => say("Gagal. Coba lagi.")) });
+// Perubahan dianggap berhasil hanya kalau database mengembalikan barisnya
+async function change(path, method, body) {
+  const rows = await api(path, { method, headers: { Prefer: "return=representation" }, body: body && JSON.stringify(body) });
+  if (!rows.length) throw new Error("ditolak");
+}
+async function loadOrders() {
+  const rows = await api("/rest/v1/orders?select=*&order=created_at.desc&limit=50");
+  $("orders").replaceChildren();
+  rows.forEach((o) => {
+    const box = el("div");
+    box.className = "item";
+    const status = el("select");
+    ["Menunggu", "Diproses", "Selesai", "Dibatalkan"].forEach((s) => status.add(new Option(s)));
+    status.value = o.status;
+    const note = Object.assign(el("input"), { value: o.note, placeholder: "Catatan (terlihat oleh pembeli)", maxLength: 200 });
+    const path = "/rest/v1/orders?code=eq." + encodeURIComponent(o.code);
+    box.append(el("p", o.code + " · " + o.customer + " · " + o.service), status, note,
+      button("Update", async () => { await change(path, "PATCH", { status: status.value, note: note.value, updated_at: new Date().toISOString() }); say(o.code + " diperbarui."); }),
+      button("Hapus order", async () => { if (!confirm("Hapus " + o.code + "?")) return; await change(path, "DELETE"); await loadOrders(); }));
+    $("orders").append(box);
+  });
+}
+$("newOrder").onsubmit = async (e) => {
+  e.preventDefault();
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const code = "RZ-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => chars[n % 32]).join("");
+  try {
+    await change("/rest/v1/orders", "POST", { code, customer: $("oName").value.trim(), service: $("oService").value });
+    $("oName").value = "";
+    say("Kode order: " + code + " (kirim ke pembeli)");
+    await loadOrders();
+  } catch (err) { say("Gagal membuat order. Sudah jalankan SQL fitur?"); }
+};
+async function loadReviews() {
+  const rows = await api("/rest/v1/reviews?select=*&order=created_at.desc&limit=50");
+  $("reviews").replaceChildren();
+  rows.forEach((r) => {
+    const box = el("div");
+    box.className = "item";
+    const key = r.id !== undefined ? "id" : "created_at";
+    box.append(el("p", r.name + " · " + r.rating + "★"), el("p", r.text),
+      button("Hapus ulasan", async () => {
+        if (!confirm("Hapus ulasan dari " + r.name + "?")) return;
+        await change("/rest/v1/reviews?" + key + "=eq." + encodeURIComponent(r[key]), "DELETE");
+        await loadReviews();
+        say("Ulasan dihapus.");
+      }));
+    $("reviews").append(box);
+  });
+}
 </script></body></html>
