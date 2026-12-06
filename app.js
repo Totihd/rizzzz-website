@@ -1120,4 +1120,67 @@
       if (location.hash === "#akun") section.scrollIntoView();
     })
     .catch(() => {});
+
+  // Banner geser di bagian atas beranda. Tidak muncul kalau admin belum menambah banner.
+  fetch(SUPABASE_URL + "/rest/v1/banners?select=*&order=sort.asc,id.asc&limit=10", { headers: SUPA_HEADERS, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => {
+      if (!rows.length) return;
+      const style = document.createElement("style");
+      style.textContent = "#bannerTrack::-webkit-scrollbar{display:none}";
+      document.head.append(style);
+      const wrap = document.createElement("section");
+      wrap.className = "shell";
+      wrap.id = "bannerSlider";
+      wrap.style.cssText = "margin-top:16px";
+      const track = document.createElement("div");
+      track.id = "bannerTrack";
+      track.style.cssText = "display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:16px";
+      rows.forEach((row, i) => {
+        const safe = /^https?:\/\//i.test(row.link || "");
+        const slide = document.createElement(safe ? "a" : "div");
+        slide.style.cssText = "flex:0 0 100%;scroll-snap-align:start;display:block";
+        if (safe) { slide.href = row.link; slide.target = "_blank"; slide.rel = "noopener"; }
+        const img = document.createElement("img");
+        img.src = SUPABASE_URL + "/storage/v1/object/public/banner/" + encodeURIComponent(row.photo);
+        img.alt = "Banner " + (i + 1);
+        img.style.cssText = "width:100%;aspect-ratio:16/6;object-fit:cover;display:block";
+        if (i) img.loading = "lazy";
+        slide.append(img);
+        track.append(slide);
+      });
+      wrap.append(track);
+      if (rows.length > 1) {
+        const dots = document.createElement("div");
+        dots.style.cssText = "display:flex;justify-content:center;gap:8px;margin-top:10px";
+        const buttons = rows.map((_, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("aria-label", "Banner " + (i + 1));
+          b.style.cssText = "width:10px;height:10px;padding:0;border:0;border-radius:50%;background:#3a4048;cursor:pointer";
+          b.addEventListener("click", () => track.scrollTo({ left: i * track.clientWidth, behavior: reduceMotion ? "auto" : "smooth" }));
+          dots.append(b);
+          return b;
+        });
+        const mark = () => {
+          const now = Math.round(track.scrollLeft / track.clientWidth);
+          buttons.forEach((b, i) => (b.style.background = i === now ? "#3b7bff" : "#3a4048"));
+        };
+        track.addEventListener("scroll", mark, { passive: true });
+        mark();
+        wrap.append(dots);
+        let paused = false;
+        ["pointerdown", "mouseenter", "focusin"].forEach((n) => wrap.addEventListener(n, () => (paused = true)));
+        ["pointerup", "pointercancel", "mouseleave", "focusout"].forEach((n) => wrap.addEventListener(n, () => (paused = false)));
+        if (!reduceMotion) {
+          window.setInterval(() => {
+            if (paused || document.hidden) return;
+            const now = Math.round(track.scrollLeft / track.clientWidth);
+            track.scrollTo({ left: ((now + 1) % rows.length) * track.clientWidth, behavior: "smooth" });
+          }, 4500);
+        }
+      }
+      $("main").prepend(wrap);
+    })
+    .catch(() => {});
 })();

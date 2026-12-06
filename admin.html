@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin RizzzStore</title>
-<style>body{max-width:520px;margin:auto;padding:16px;background:#0a0b0d;color:#eee;font:15px system-ui}input,button,select,textarea{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;border-radius:8px;border:1px solid #444;font:inherit}input,select,textarea{background:#14171b;color:#eee}[hidden]{display:none}.item{border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px}input[type=checkbox]{width:auto;margin-right:8px}summary{padding:12px 0;font-weight:700;font-size:17px}</style></head><body>
+<style>body{max-width:520px;margin:auto;padding:16px;background:#0a0b0d;color:#eee;font:15px system-ui}input,button,select,textarea{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;border-radius:8px;border:1px solid #444;font:inherit}input,select,textarea{background:#14171b;color:#eee}[hidden]{display:none}.item{border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px}input[type=checkbox]{width:auto;margin-right:8px}summary{padding:12px 0;font-weight:700;font-size:17px}.muted{color:#9aa3ad;font-size:13px}</style></head><body>
 <h2>Admin RizzzStore</h2><p id="msg"></p>
 <form id="login"><input id="email" type="email" placeholder="Email" required><input id="pass" type="password" placeholder="Password" required><button>Masuk</button></form>
 <div id="panel" hidden>
@@ -10,6 +10,9 @@
 <details><summary>Katalog akun</summary>
 <form id="newAccount"><input id="aTitle" placeholder="Judul, contoh: Akun Mythic 80 skin" maxlength="60" required><input id="aRank" placeholder="Rank" maxlength="30" required><input id="aSkins" type="number" min="0" placeholder="Jumlah skin" required><input id="aPrice" type="number" min="1" placeholder="Harga (Rp), tanpa titik" required><textarea id="aDesc" placeholder="Keterangan. JANGAN tulis email atau password." maxlength="300"></textarea><label>Foto (maks. 3 MB)<input id="aPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Tambah akun</button></form>
 <div id="accounts"></div></details>
+<details><summary>Banner geser</summary>
+<form id="newBanner"><p class="muted">Ukuran paling pas 1600x600 piksel (lebar x tinggi). Maks. 3 MB.</p><label>Gambar banner<input id="bFile" type="file" accept="image/jpeg,image/png,image/webp" required></label><input id="bLink" placeholder="Link saat banner ditekan (boleh kosong, harus diawali https://)"><button>Tambah banner</button></form>
+<div id="banners"></div></details>
 <details><summary>Ulasan</summary><div id="reviews"></div></details>
 <details><summary>Banner, WhatsApp, dan harga</summary>
 <form id="prices"><label>Nomor WhatsApp (62...)<input id="wa" inputmode="numeric" pattern="6[02][0-9]{7,13}" required></label>
@@ -90,6 +93,7 @@ $("login").onsubmit = async (e) => {
     $("bannerText").value = saved._bannerText || "";
     Object.keys(PRICING).forEach((s) => $("oService").add(new Option(s)));
     loadOrders().catch(() => ($("orders").textContent = "Order gagal dimuat. Sudah jalankan SQL fitur?"));
+    loadBanners().catch(() => ($("banners").textContent = "Banner gagal dimuat. Sudah jalankan SQL banner?"));
     loadAccounts().catch(() => ($("accounts").textContent = "Katalog gagal dimuat. Sudah jalankan SQL katalog?"));
     loadReviews().catch(() => ($("reviews").textContent = "Ulasan gagal dimuat."));
     say("Berhasil masuk.");
@@ -195,5 +199,42 @@ $("newAccount").onsubmit = async (e) => {
     say("Akun ditambahkan ke katalog.");
     await loadAccounts();
   } catch (err) { say("Gagal menambah akun. Sudah jalankan SQL katalog?"); }
+};
+
+async function loadBanners() {
+  const rows = await api("/rest/v1/banners?select=*&order=sort.asc,id.asc&limit=20");
+  $("banners").replaceChildren();
+  rows.forEach((b) => {
+    const box = el("div");
+    box.className = "item";
+    const img = Object.assign(el("img"), { src: SUPABASE_URL + "/storage/v1/object/public/banner/" + encodeURIComponent(b.photo), alt: "" });
+    img.style.cssText = "width:100%;border-radius:8px";
+    const path = "/rest/v1/banners?id=eq." + b.id;
+    box.append(img, el("p", b.link ? "Link: " + b.link : "Tanpa link"),
+      button("Jadikan pertama", async () => { await change(path, "PATCH", { sort: Math.min(0, ...rows.map((r) => r.sort)) - 1 }); await loadBanners(); }),
+      button("Hapus banner", async () => {
+        if (!confirm("Hapus banner ini?")) return;
+        await change(path, "DELETE");
+        await api("/storage/v1/object/banner/" + b.photo, { method: "DELETE" }).catch(() => {});
+        await loadBanners();
+      }));
+    $("banners").append(box);
+  });
+}
+$("newBanner").onsubmit = async (e) => {
+  e.preventDefault();
+  const file = $("bFile").files[0];
+  const link = $("bLink").value.trim();
+  if (!file) return;
+  if (file.size > 3 * 1024 * 1024) return say("Gambar terlalu besar, maksimal 3 MB.");
+  if (link && !/^https:\/\//i.test(link)) return say("Link harus diawali https://");
+  try {
+    const photo = Date.now() + "." + (file.type.split("/")[1] || "jpg");
+    await api("/storage/v1/object/banner/" + photo, { method: "POST", headers: { "Content-Type": file.type }, body: file });
+    await change("/rest/v1/banners", "POST", { photo, link, sort: Math.floor(Date.now() / 1000) });
+    e.target.reset();
+    say("Banner ditambahkan.");
+    await loadBanners();
+  } catch (err) { say("Gagal menambah banner. Sudah jalankan SQL banner?"); }
 };
 </script></body></html>
