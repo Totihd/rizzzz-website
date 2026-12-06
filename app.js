@@ -1031,11 +1031,51 @@
           if (e.name !== "AbortError") window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener");
         }
       };
-      const shareButton = (label, text, photoUrl) => {
+      // Gambar poster 1080x1920 berisi foto + spesifikasi, supaya terbaca langsung di Status.
+      const makePoster = async (a, photoUrl) => {
+        const c = document.createElement("canvas");
+        c.width = 1080; c.height = 1920;
+        const g = c.getContext("2d");
+        g.fillStyle = "#0A0B0D"; g.fillRect(0, 0, 1080, 1920);
+        g.fillStyle = "#3b7bff"; g.fillRect(0, 0, 1080, 14);
+        g.fillStyle = "#fff"; g.textAlign = "center";
+        g.font = "700 54px sans-serif"; g.fillText("RIZZZPEDIA X FOCA STORE", 540, 120);
+        g.fillStyle = "#9aa3ad"; g.font = "500 34px sans-serif"; g.fillText("JUAL BELI AKUN MOBILE LEGENDS", 540, 175);
+        let y = 230;
+        if (photoUrl) {
+          try {
+            const img = await createImageBitmap(await (await fetch(photoUrl)).blob());
+            const w = 960, h = Math.min(900, Math.round(img.height * (w / img.width)));
+            g.drawImage(img, 60, y, w, h);
+            y += h + 70;
+          } catch (e) { y += 20; }
+        }
+        const fit = (text, size, weight) => { g.font = weight + " " + size + "px sans-serif"; while (g.measureText(text).width > 960 && size > 28) { size -= 2; g.font = weight + " " + size + "px sans-serif"; } return text; };
+        g.fillStyle = "#fff"; g.fillText(fit(a.title, 64, 700), 540, y); y += 90;
+        g.fillStyle = "#cfd6dd"; g.fillText(fit("Rank: " + a.rank, 52, 500), 540, y); y += 76;
+        g.fillText(fit("Skin: " + a.skins, 52, 500), 540, y); y += 120;
+        g.fillStyle = "#3b7bff"; g.fillText(fit(IDR(a.price), 96, 800), 540, y);
+        g.fillStyle = "#9aa3ad"; g.font = "500 34px sans-serif";
+        g.fillText("Order via WhatsApp · rizzzstore.my.id", 540, 1840);
+        return new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.9));
+      };
+      const shareButton = (label, text, photoUrl, account) => {
         const btn = make("button", label, "margin-top:10px");
         btn.type = "button";
         btn.className = "btn btn--ghost btn--block";
-        btn.addEventListener("click", () => share(text, photoUrl));
+        btn.addEventListener("click", async () => {
+          if (account) {
+            try {
+              const blob = await makePoster(account, photoUrl);
+              const file = new File([blob], "akun-" + account.id + ".jpg", { type: "image/jpeg" });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], text: text + "\n" + catalogUrl });
+                return;
+              }
+            } catch (e) { if (e.name === "AbortError") return; }
+          }
+          share(text, account ? "" : photoUrl);
+        });
         return btn;
       };
       rows.forEach((a) => {
@@ -1068,7 +1108,7 @@
         }
         if (!a.sold) card.append(shareButton("Bagikan",
           "RIZZZPEDIA X FOCA STORE\n" + a.title + "\nRank: " + a.rank + " · Skin: " + a.skins + "\nHarga: " + IDR(a.price),
-          a.photo ? SUPABASE_URL + "/storage/v1/object/public/akun/" + encodeURIComponent(a.photo) : ""));
+          a.photo ? SUPABASE_URL + "/storage/v1/object/public/akun/" + encodeURIComponent(a.photo) : "", a));
         grid.append(card);
       });
       section.append(make("p", "Jual beli akun · Katalog", ""), make("h2", "RIZZZPEDIA X FOCA STORE"),
