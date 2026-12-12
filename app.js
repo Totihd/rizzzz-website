@@ -724,15 +724,42 @@
     screens.forEach((s) => (s.hidden = true));
   }
 
-  function setPage(name) {
-    dockButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.page === name));
+  const VIEW_NAMES = ["home", "joki", "topup", "akun"];
+  const HASH_VIEW = { home: "home", joki: "joki", layanan: "joki", order: "joki", topup: "topup", akun: "akun", ulasan: "home", pembayaran: "home" };
 
-    if (name === "home") {
+  function renderMore() {
+    simpleContent.replaceChildren();
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = "RizzzStore.id";
+    const title = document.createElement("h2");
+    title.className = "section-title";
+    title.textContent = "Menu lainnya";
+    const list = document.createElement("div");
+    list.className = "more-list";
+    [["transactions", "Cek Transaksi"], ["help", "Bantuan"], ["calculator", "Kalkulator Gaming"]].forEach(([page, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn--ghost btn--block";
+      b.textContent = label;
+      b.addEventListener("click", () => setPage(page));
+      list.append(b);
+    });
+    simpleContent.append(eyebrow, title, list);
+  }
+
+  function setPage(name, keepScroll) {
+    const isView = VIEW_NAMES.includes(name);
+    const dockName = isView ? name : (name === "transactions" || name === "help" || name === "calculator" || name === "more" ? "more" : name);
+    dockButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.page === dockName));
+
+    if (isView) {
+      document.body.dataset.view = name;
       mainEl.hidden = false;
       footerEl.hidden = false;
       toolsPage.hidden = true;
       simplePage.hidden = true;
-      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      if (!keepScroll) window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
       return;
     }
 
@@ -747,12 +774,32 @@
       toolsPage.hidden = true;
       simplePage.hidden = false;
       if (name === "transactions") renderTransactions();
-      else renderHelp();
+      else if (name === "help") renderHelp();
+      else renderMore();
     }
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
-  dockButtons.forEach((btn) => btn.addEventListener("click", () => setPage(btn.dataset.page)));
+  function goTo(name) {
+    if (VIEW_NAMES.includes(name) && location.hash !== "#" + name) history.pushState(null, "", "#" + name);
+    setPage(name);
+  }
+
+  function applyHash() {
+    let id = "";
+    try { id = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch (e) { return; }
+    if (!id) { setPage("home", true); return; }
+    const view = HASH_VIEW[id];
+    if (!view) return;
+    const isMenu = VIEW_NAMES.includes(id);
+    setPage(view, !isMenu);
+    const el = document.getElementById(id);
+    if (!isMenu && el) window.requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+  }
+
+  dockButtons.forEach((btn) => btn.addEventListener("click", () => goTo(btn.dataset.page)));
+  window.addEventListener("hashchange", applyHash);
+  applyHash();
 
   $$("[data-tool]").forEach((btn) => btn.addEventListener("click", () => {
     const target = "screen-" + btn.dataset.tool;
@@ -875,7 +922,7 @@
       const stars = rankOrder.dataset.stars;
       const region = rankOrder.dataset.region;
       if (!pkg || !presetOrder) return;
-      setPage("home");
+      setPage("joki", true);
       presetOrder("Joki Mobile Legend", pkg, region, stars);
     });
   }
@@ -1010,6 +1057,9 @@
       const section = make("section");
       section.className = "section shell";
       section.id = "akun";
+      section.dataset.viewIn = "akun";
+      const akunHolder = document.getElementById("akunEmpty");
+      if (akunHolder) akunHolder.remove();
       const grid = make("div", "", "display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))");
       // Menu bagikan bawaan HP (status WA, Instagram, dll). Kalau tidak didukung, buka WhatsApp.
       const catalogUrl = location.origin + "/#akun";
@@ -1132,6 +1182,7 @@
       const wrap = document.createElement("section");
       wrap.className = "shell";
       wrap.id = "bannerSlider";
+      wrap.dataset.viewIn = "home";
       wrap.style.cssText = "margin-top:16px";
       const track = document.createElement("div");
       track.id = "bannerTrack";
@@ -1217,6 +1268,9 @@
       const state = { game: games[0], category: "", item: null, pay: "" };
       const section = mk("section", "", "section shell");
       section.id = "topup";
+      section.dataset.viewIn = "topup";
+      const topupHolder = document.getElementById("topupEmpty");
+      if (topupHolder) topupHolder.remove();
       const head = mk("div", "", "section-head");
       const title = mk("h2", "", "section-title");
       head.append(mk("p", "Top Up", "eyebrow"), title,
