@@ -10,6 +10,10 @@
 <details><summary>Katalog akun</summary>
 <form id="newAccount"><input id="aTitle" placeholder="Judul, contoh: Akun Mythic 80 skin" maxlength="60" required><input id="aRank" placeholder="Rank" maxlength="30" required><input id="aSkins" type="number" min="0" placeholder="Jumlah skin" required><input id="aPrice" type="number" min="1" placeholder="Harga (Rp), tanpa titik" required><textarea id="aDesc" placeholder="Keterangan. JANGAN tulis email atau password." maxlength="300"></textarea><label>Foto (maks. 3 MB)<input id="aPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Tambah akun</button></form>
 <div id="accounts"></div></details>
+<details><summary>Top Up</summary>
+<form id="newTopup"><input id="tGame" list="tGames" placeholder="Game, contoh: Mobile Legends" maxlength="40" required><datalist id="tGames"></datalist><input id="tLabel" placeholder="Nominal, contoh: 86 Diamond" maxlength="50" required><input id="tPrice" type="number" min="1" placeholder="Harga jual (Rp), tanpa titik" required><select id="tCat"><option>Diamond</option><option>Special Item</option></select><label><input type="checkbox" id="tZone">Game ini butuh Zone ID</label><button>Tambah produk</button></form>
+<form id="bulkTopup"><p class="muted">Tambah banyak sekaligus. Satu produk per baris, format: nama|harga. Game, kategori, dan Zone ID mengikuti isian di atas.</p><textarea id="tBulk" rows="6" placeholder="86 Diamond|22000&#10;172 Diamond|44000"></textarea><button>Tambah semua</button></form>
+<div id="topups"></div></details>
 <details><summary>Banner geser</summary>
 <form id="newBanner"><p class="muted">Ukuran paling pas 1600x600 piksel (lebar x tinggi). Maks. 3 MB.</p><label>Gambar banner<input id="bFile" type="file" accept="image/jpeg,image/png,image/webp" required></label><input id="bLink" placeholder="Link saat banner ditekan (boleh kosong, harus diawali https://)"><button>Tambah banner</button></form>
 <div id="banners"></div></details>
@@ -93,6 +97,7 @@ $("login").onsubmit = async (e) => {
     $("bannerText").value = saved._bannerText || "";
     Object.keys(PRICING).forEach((s) => $("oService").add(new Option(s)));
     loadOrders().catch(() => ($("orders").textContent = "Order gagal dimuat. Sudah jalankan SQL fitur?"));
+    loadTopups().catch(() => ($("topups").textContent = "Top Up gagal dimuat. Sudah jalankan SQL top up?"));
     loadBanners().catch(() => ($("banners").textContent = "Banner gagal dimuat. Sudah jalankan SQL banner?"));
     loadAccounts().catch(() => ($("accounts").textContent = "Katalog gagal dimuat. Sudah jalankan SQL katalog?"));
     loadReviews().catch(() => ($("reviews").textContent = "Ulasan gagal dimuat."));
@@ -236,5 +241,53 @@ $("newBanner").onsubmit = async (e) => {
     say("Banner ditambahkan.");
     await loadBanners();
   } catch (err) { say("Gagal menambah banner. Sudah jalankan SQL banner?"); }
+};
+
+async function loadTopups() {
+  const rows = await api("/rest/v1/topup_items?select=*&order=game.asc,price.asc&limit=300");
+  $("topups").replaceChildren();
+  $("tGames").replaceChildren(...[...new Set(rows.map((r) => r.game))].map((g) => new Option(g)));
+  rows.forEach((t) => {
+    const box = el("div");
+    box.className = "item";
+    const path = "/rest/v1/topup_items?id=eq." + t.id;
+    box.append(el("p", t.game + " · " + t.label + " · Rp " + t.price.toLocaleString("id-ID") + " · " + (t.category || "Diamond") + (t.needs_zone ? " · Zone ID" : "") + (t.active ? "" : " · NONAKTIF")),
+      Object.assign(el("input"), { type: "number", min: 1, value: t.price, ariaLabel: "Harga baru" }),
+      button("Ubah harga", async () => { const v = Number(box.querySelector("input").value); if (!(v > 0)) return say("Harga harus lebih dari 0."); await change(path, "PATCH", { price: v }); await loadTopups(); say("Harga diubah."); }),
+      button(t.active ? "Nonaktifkan" : "Aktifkan", async () => { await change(path, "PATCH", { active: !t.active }); await loadTopups(); }),
+      button("Hapus", async () => { if (!confirm("Hapus " + t.label + "?")) return; await change(path, "DELETE"); await loadTopups(); }));
+    $("topups").append(box);
+  });
+}
+$("newTopup").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await change("/rest/v1/topup_items", "POST", { game: $("tGame").value.trim(), label: $("tLabel").value.trim(), price: Number($("tPrice").value), needs_zone: $("tZone").checked, category: $("tCat").value });
+    $("tLabel").value = ""; $("tPrice").value = "";
+    say("Produk ditambahkan.");
+    await loadTopups();
+  } catch (err) { say("Gagal menambah produk. Sudah jalankan SQL top up?"); }
+};
+
+$("bulkTopup").onsubmit = async (e) => {
+  e.preventDefault();
+  const game = $("tGame").value.trim();
+  if (!game) return say("Isi nama game di kolom Game dulu.");
+  const items = [];
+  for (const line of $("tBulk").value.split("\n")) {
+    if (!line.trim()) continue;
+    const [label, price] = line.split("|").map((s) => s.trim());
+    const value = Number((price || "").replace(/\./g, ""));
+    if (!label || label.length > 50 || !Number.isInteger(value) || value <= 0) return say("Baris tidak valid: " + line);
+    items.push({ game, label, price: value, needs_zone: $("tZone").checked, category: $("tCat").value });
+  }
+  if (!items.length) return say("Belum ada baris yang diisi.");
+  if (items.length > 100) return say("Maksimal 100 baris sekali tambah.");
+  try {
+    await change("/rest/v1/topup_items", "POST", items);
+    $("tBulk").value = "";
+    say(items.length + " produk ditambahkan.");
+    await loadTopups();
+  } catch (err) { say("Gagal menambah. Sudah jalankan SQL top up?"); }
 };
 </script></body></html>

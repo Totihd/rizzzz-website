@@ -1039,7 +1039,7 @@
         g.fillStyle = "#0A0B0D"; g.fillRect(0, 0, 1080, 1920);
         g.fillStyle = "#3b7bff"; g.fillRect(0, 0, 1080, 14);
         g.fillStyle = "#fff"; g.textAlign = "center";
-        g.font = "700 54px sans-serif"; g.fillText("RIZZZPEDIA X FOCA STORE", 540, 120);
+        g.font = "700 54px sans-serif"; g.fillText("RIZZZPEDIA", 540, 120);
         g.fillStyle = "#9aa3ad"; g.font = "500 34px sans-serif"; g.fillText("JUAL BELI AKUN MOBILE LEGENDS", 540, 175);
         let y = 230;
         if (photoUrl) {
@@ -1107,15 +1107,15 @@
           card.append(link);
         }
         if (!a.sold) card.append(shareButton("Bagikan",
-          "RIZZZPEDIA X FOCA STORE\n" + a.title + "\nRank: " + a.rank + " · Skin: " + a.skins + "\nHarga: " + IDR(a.price),
+          "RIZZZPEDIA\n" + a.title + "\nRank: " + a.rank + " · Skin: " + a.skins + "\nHarga: " + IDR(a.price),
           a.photo ? SUPABASE_URL + "/storage/v1/object/public/akun/" + encodeURIComponent(a.photo) : "", a));
         grid.append(card);
       });
-      section.append(make("p", "Jual beli akun · Katalog", ""), make("h2", "RIZZZPEDIA X FOCA STORE"),
+      section.append(make("p", "Jual beli akun · Katalog", ""), make("h2", "RIZZZPEDIA"),
         make("p", "Baca dan sepakati aturan transaksi dengan admin sebelum membayar.", "margin-bottom:16px"), grid);
       section.children[0].className = "eyebrow";
       section.children[1].className = "section-title";
-      section.append(shareButton("Bagikan katalog", "Cek katalog akun RIZZZPEDIA X FOCA STORE"));
+      section.append(shareButton("Bagikan katalog", "Cek katalog akun RIZZZPEDIA"));
       $("main").insertBefore(section, $("#order"));
       if (location.hash === "#akun") section.scrollIntoView();
     })
@@ -1181,6 +1181,172 @@
         }
       }
       $("main").prepend(wrap);
+    })
+    .catch(() => {});
+
+  // Top Up Mobile Legends (manual): 3 langkah, pesanan dikirim ke WhatsApp admin.
+  fetch(SUPABASE_URL + "/rest/v1/topup_items?select=*&active=eq.true&order=game.asc,price.asc&limit=500", { headers: SUPA_HEADERS, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => {
+      if (!rows.length) return;
+      const css = document.createElement("style");
+      css.textContent =
+        ".tu-step{margin-bottom:16px}.tu-step__head{display:flex;align-items:center;gap:12px;margin-bottom:16px}" +
+        ".tu-num{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--accent);color:#061225;font-weight:800;font-family:var(--mono)}" +
+        ".tu-step__title{font-weight:700;font-size:1.05rem}" +
+        ".tu-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}" +
+        ".tu-tab{padding:9px 16px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}" +
+        ".tu-tab[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#061225}" +
+        ".tu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}" +
+        ".tu-card{text-align:left;padding:14px;border-radius:var(--radius-lg);border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:10px;min-height:92px;justify-content:space-between}" +
+        ".tu-card:hover{border-color:var(--accent)}.tu-card[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#14213a}" +
+        ".tu-card__name{font-weight:600;line-height:1.3}.tu-card__price{font-family:var(--mono);font-weight:700;color:var(--accent)}" +
+        ".tu-pay{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:var(--radius-lg);border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer;width:100%}" +
+        ".tu-pay[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#14213a}.tu-pay img{width:40px;height:40px}" +
+        ".tu-pays{display:grid;gap:10px}.tu-sum{display:grid;gap:8px;margin-bottom:16px}.tu-sum div{display:flex;justify-content:space-between;gap:16px}" +
+        ".tu-sum span{color:var(--dim)}.tu-sum strong{text-align:right;word-break:break-word}.tu-msg{margin-top:12px;color:var(--danger);font-size:14px;min-height:1.2em}" +
+        "@media(min-width:720px){.tu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tu-pays{grid-template-columns:repeat(2,minmax(0,1fr))}}";
+      document.head.append(css);
+      const mk = (tag, text, cls) => {
+        const node = document.createElement(tag);
+        if (text) node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+      };
+      const games = [...new Set(rows.map((r) => r.game))];
+      const state = { game: games[0], category: "", item: null, pay: "" };
+      const section = mk("section", "", "section shell");
+      section.id = "topup";
+      const head = mk("div", "", "section-head");
+      const title = mk("h2", "", "section-title");
+      head.append(mk("p", "Top Up", "eyebrow"), title,
+        mk("p", "Isi ID, pilih nominal dan pembayaran. Pesanan dikirim ke WhatsApp admin dan dikonfirmasi sebelum kamu membayar.", "section-lead"));
+      section.append(head);
+
+      const step = (n, label) => {
+        const box = mk("div", "", "panel tu-step");
+        const h = mk("div", "", "tu-step__head");
+        h.append(mk("span", String(n), "tu-num"), mk("span", label, "tu-step__title"));
+        box.append(h);
+        return box;
+      };
+      const field = (label, control) => {
+        const wrap = mk("label", "", "field");
+        wrap.append(mk("span", label, "field__label"), control);
+        return wrap;
+      };
+
+      const gameTabs = mk("div", "", "tu-tabs");
+      const userId = mk("input"); userId.placeholder = "User ID"; userId.maxLength = 30; userId.autocomplete = "off"; userId.inputMode = "numeric";
+      const zoneId = mk("input"); zoneId.placeholder = "Zone ID"; zoneId.maxLength = 10; zoneId.autocomplete = "off"; zoneId.inputMode = "numeric";
+      const zoneField = field("Zone ID / Server", zoneId);
+      const grid1 = mk("div", "", "field-grid");
+      grid1.append(field("User ID", userId), zoneField);
+      const s1 = step(1, "Masukkan ID akun");
+      s1.append(grid1, mk("p", "Cek User ID dan Zone ID di menu Profil dalam game. ID yang salah bisa membuat pesanan masuk ke akun orang lain.", "field-note"));
+
+      const catTabs = mk("div", "", "tu-tabs");
+      const cards = mk("div", "", "tu-grid");
+      cards.setAttribute("role", "radiogroup");
+      cards.setAttribute("aria-label", "Pilih nominal");
+      const s2 = step(2, "Pilih nominal");
+      s2.append(catTabs, cards);
+
+      const PAY = [["QRIS", "qris.svg", "Scan dari e-wallet atau m-banking"], ["DANA", "dana.svg", "Kirim ke nomor admin"], ["OVO", "ovo.svg", "Kirim ke nomor admin"], ["GoPay", "gopay.svg", "Kirim ke nomor admin"]];
+      const pays = mk("div", "", "tu-pays");
+      pays.setAttribute("role", "radiogroup");
+      pays.setAttribute("aria-label", "Pilih pembayaran");
+      const s3 = step(3, "Pilih pembayaran");
+      PAY.forEach(([name, file, desc]) => {
+        const b = mk("button", "", "tu-pay");
+        b.type = "button";
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", "false");
+        const img = mk("img"); img.src = "assets/pay/" + file; img.alt = ""; img.width = 40; img.height = 40;
+        const txt = mk("span");
+        txt.append(mk("strong", name), document.createElement("br"), mk("small", desc));
+        b.append(img, txt);
+        b.addEventListener("click", () => {
+          state.pay = name;
+          [...pays.children].forEach((c) => c.setAttribute("aria-checked", String(c === b)));
+          draw();
+        });
+        pays.append(b);
+      });
+      s3.append(pays, mk("p", "Nomor tujuan dan nominal akhir dikonfirmasi admin lewat WhatsApp. Jangan kirim OTP atau kata sandi ke siapa pun.", "field-note"));
+
+      const sum = mk("div", "", "tu-sum");
+      const s4 = mk("div", "", "panel");
+      const submit = mk("button", "Pesan via WhatsApp", "btn btn--primary btn--block");
+      submit.type = "button";
+      const msg = mk("p", "", "tu-msg");
+      msg.setAttribute("aria-live", "polite");
+      const sumTitle = mk("h3", "Ringkasan pesanan", "panel__title");
+      sumTitle.style.margin = "0 0 16px";
+      s4.append(sumTitle, sum, submit, msg);
+      section.append(gameTabs, s1, s2, s3, s4);
+
+      const itemsNow = () => rows.filter((r) => r.game === state.game);
+      const cats = () => [...new Set(itemsNow().map((r) => r.category || "Diamond"))];
+      const needZone = () => itemsNow().some((r) => r.needs_zone);
+      const row = (label, value) => { const d = mk("div"); d.append(mk("span", label), mk("strong", value)); return d; };
+
+      function draw() {
+        title.textContent = state.game;
+        gameTabs.replaceChildren();
+        gameTabs.style.display = games.length > 1 ? "" : "none";
+        games.forEach((g) => {
+          const b = mk("button", g, "tu-tab"); b.type = "button"; b.setAttribute("aria-pressed", String(g === state.game));
+          b.addEventListener("click", () => { state.game = g; state.category = ""; state.item = null; draw(); });
+          gameTabs.append(b);
+        });
+        zoneField.style.display = needZone() ? "" : "none";
+        const list = cats();
+        if (!list.includes(state.category)) state.category = list[0];
+        catTabs.replaceChildren();
+        catTabs.style.display = list.length > 1 ? "" : "none";
+        list.forEach((c) => {
+          const b = mk("button", c, "tu-tab"); b.type = "button"; b.setAttribute("aria-pressed", String(c === state.category));
+          b.addEventListener("click", () => { state.category = c; draw(); });
+          catTabs.append(b);
+        });
+        cards.replaceChildren();
+        itemsNow().filter((r) => (r.category || "Diamond") === state.category).forEach((r) => {
+          const b = mk("button", "", "tu-card");
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", String(!!state.item && state.item.id === r.id));
+          b.append(mk("span", r.label, "tu-card__name"), mk("span", IDR(r.price), "tu-card__price"));
+          b.addEventListener("click", () => { state.item = r; draw(); });
+          cards.append(b);
+        });
+        sum.replaceChildren(
+          row("Game", state.game),
+          row("ID", (userId.value.trim() || "-") + (needZone() ? " (" + (zoneId.value.trim() || "-") + ")" : "")),
+          row("Nominal", state.item ? state.item.label : "-"),
+          row("Pembayaran", state.pay || "-"),
+          row("Total", state.item ? IDR(state.item.price) : "-")
+        );
+      }
+      [userId, zoneId].forEach((i) => i.addEventListener("input", draw));
+
+      submit.addEventListener("click", () => {
+        const id = userId.value.trim();
+        const zone = zoneId.value.trim();
+        const item = state.item;
+        let problem = "";
+        if (!/^[A-Za-z0-9._-]{3,30}$/.test(id)) problem = "User ID belum benar (3-30 huruf atau angka).";
+        else if (needZone() && !/^[A-Za-z0-9]{1,10}$/.test(zone)) problem = "Isi Zone ID dengan benar.";
+        else if (!item) problem = "Pilih nominal dulu.";
+        else if (!state.pay) problem = "Pilih metode pembayaran.";
+        msg.textContent = problem;
+        if (problem) return;
+        const lines = ["Halo, saya mau top up.", "", "Game: " + item.game, "User ID: " + id, needZone() ? "Zone ID: " + zone : "", "Nominal: " + item.label, "Harga: " + IDR(item.price) + " (konfirmasi admin)", "Pembayaran: " + state.pay].filter((l, i) => l || i === 1);
+        window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+      });
+
+      $("main").insertBefore(section, document.getElementById("akun") || $("#order"));
+      draw();
     })
     .catch(() => {});
 })();
