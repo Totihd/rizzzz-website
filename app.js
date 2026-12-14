@@ -1484,7 +1484,7 @@
       const msg = mk("p", "", "jp-msg");
       const step2 = mk("div", "", "panel jp-form");
       step2.append(mk("p", "Data akun", "jp-group"), grid2, field("Nickname", nick), field("Catatan", note),
-        mk("p", "Jangan tulis password di sini. Data login diminta admin lewat WhatsApp setelah pesanan dikonfirmasi.", "field-note"), msg);
+        mk("p", "Jangan tulis password di sini. Data login diminta admin lewat WhatsApp setelah pesanan dikonfirmasi.", "field-note"), (() => { const q = mk("button", "Lihat QRIS pembayaran", "btn btn--ghost"); q.type = "button"; q.style.marginTop = "12px"; q.addEventListener("click", () => window.showQris && window.showQris()); return q; })(), msg);
       body.append(step1, step2);
       section.append(tabs, body, bar);
 
@@ -1516,4 +1516,46 @@
       if (back) back.after(section); else $("main").prepend(section);
     })
     .catch(() => {});
+
+  // Popup QRIS: tekan kartu QRIS di Pembayaran, atau tombol "Lihat QRIS" di form pesanan.
+  (function () {
+    const QRIS_SRC = "assets/pay/qris-rizzzstore.jpg";
+    let overlay = null;
+    function build() {
+      const css = document.createElement("style");
+      css.textContent =
+        ".qr-ov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}" +
+        ".qr-box{width:min(420px,100%);background:var(--panel);border:1px solid var(--line-2);border-radius:var(--radius-lg);padding:18px;display:grid;gap:12px;max-height:100%;overflow:auto}" +
+        ".qr-box h3{font-size:1.1rem;font-weight:700}.qr-box img{width:100%;height:auto;border-radius:12px;background:#fff;display:block}" +
+        ".qr-box p{color:var(--dim);font-size:14px}.qr-actions{display:grid;gap:8px}";
+      document.head.append(css);
+      overlay = document.createElement("div");
+      overlay.className = "qr-ov"; overlay.hidden = true;
+      overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", "QRIS pembayaran");
+      const box = document.createElement("div"); box.className = "qr-box";
+      const h3 = document.createElement("h3"); h3.textContent = "Bayar dengan QRIS";
+      const img = document.createElement("img"); img.src = QRIS_SRC; img.alt = "QRIS RizzzStore.id";
+      const p = document.createElement("p");
+      p.textContent = "Ketik nominal sesuai total pesanan. Setelah bayar, kirim bukti transfer ke WhatsApp admin. Pesanan dikonfirmasi admin lebih dulu sebelum kamu membayar.";
+      const act = document.createElement("div"); act.className = "qr-actions";
+      const save = document.createElement("a"); save.className = "btn btn--ghost"; save.href = QRIS_SRC; save.download = "QRIS-RizzzStore.jpg"; save.textContent = "Simpan gambar";
+      const wa = document.createElement("a"); wa.className = "btn btn--primary"; wa.target = "_blank"; wa.rel = "noopener"; wa.textContent = "Kirim bukti ke WhatsApp"; wa.id = "qrisWa";
+      const close = document.createElement("button"); close.type = "button"; close.className = "btn btn--ghost"; close.textContent = "Tutup";
+      act.append(wa, save, close);
+      box.append(h3, img, p, act); overlay.append(box); document.body.append(overlay);
+      const hide = () => { overlay.hidden = true; document.body.style.overflow = ""; };
+      close.addEventListener("click", hide);
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) hide(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !overlay.hidden) hide(); });
+    }
+    window.showQris = function () {
+      if (!overlay) build();
+      document.getElementById("qrisWa").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Halo RizzzStore.id, saya sudah bayar via QRIS. Ini bukti transfernya.");
+      overlay.hidden = false; document.body.style.overflow = "hidden";
+    };
+    document.querySelectorAll('.pay-card[data-pay="qris"]').forEach((c) => {
+      c.addEventListener("click", () => window.showQris());
+      c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.showQris(); } });
+    });
+  })();
 })();
