@@ -308,6 +308,8 @@
       }
     }
     presetOrder = applyPreset;
+    const _applyPreset = applyPreset;
+    presetOrder = (...a) => { if (window.setJokiMode) window.setJokiMode("bintang"); return _applyPreset(...a); };
 
     $$(".price-row__pick").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -791,6 +793,7 @@
     if (!id) { setPage("home", true); return; }
     const view = HASH_VIEW[id];
     if (!view) return;
+    if ((id === "layanan" || id === "order") && window.setJokiMode) window.setJokiMode("bintang");
     const isMenu = VIEW_NAMES.includes(id);
     setPage(view, !isMenu);
     const el = document.getElementById(id);
@@ -1401,6 +1404,116 @@
 
       $("main").insertBefore(section, document.getElementById("akun") || $("#order"));
       draw();
+    })
+    .catch(() => {});
+
+  // Joki paket rank (opsi C): tab "Paket Rank" dan "Per Bintang"; pesanan dikirim ke WhatsApp.
+  fetch(SUPABASE_URL + "/rest/v1/joki_packages?select=*&active=eq.true&order=id.asc&limit=500", { headers: SUPA_HEADERS, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => {
+      if (!rows.length) return;
+      const css = document.createElement("style");
+      css.textContent =
+        'body[data-joki="paket"] .rank-rail,body[data-joki="paket"] #layanan,body[data-joki="paket"] #order{display:none!important}' +
+        'body[data-joki="bintang"] #paketBody,body[data-joki="bintang"] #paketBar{display:none!important}' +
+        ".jp-tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin-bottom:16px}" +
+        ".jp-tab{flex:1;padding:11px 0;border:0;border-radius:9px;background:transparent;color:var(--dim);font:inherit;font-weight:700;cursor:pointer}" +
+        ".jp-tab[aria-pressed=true]{background:var(--accent);color:#061225}" +
+        ".jp-group{margin:18px 2px 10px;font-weight:700;color:var(--text)}" +
+        ".jp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}" +
+        ".jp-card{text-align:left;padding:14px;border-radius:var(--radius-lg);border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px;justify-content:space-between;min-height:104px}" +
+        ".jp-card:hover{border-color:var(--accent)}.jp-card[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#14213a}" +
+        ".jp-name{font-weight:600;line-height:1.3}.jp-price{font-family:var(--mono);font-weight:700;color:var(--accent)}.jp-est{font-size:12px;color:var(--dim)}" +
+        ".jp-form{margin-top:22px}.jp-msg{margin-top:10px;color:var(--danger);font-size:14px;min-height:1.2em}" +
+        "#paketPage{padding-bottom:150px}" +
+        "#paketBar{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));z-index:90;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px}" +
+        ".jp-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px dashed var(--line-2);border-radius:12px;padding:10px 14px;margin:0 auto 10px;max-width:640px}" +
+        ".jp-sum b{display:block}.jp-sum small{color:var(--dim)}.jp-sum em{font-style:normal;font-weight:800;color:var(--accent);font-family:var(--mono)}" +
+        "#paketBar .btn{display:block;max-width:640px;margin:0 auto;width:100%}" +
+        "@media(min-width:720px){.jp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}";
+      document.head.append(css);
+      const mk = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+      const field = (label, control) => { const w = mk("label", "", "field"); w.append(mk("span", label, "field__label"), control); return w; };
+
+      const section = mk("section", "", "section shell");
+      section.id = "paketPage";
+      section.dataset.viewIn = "joki";
+      const tabs = mk("div", "", "jp-tabs");
+      const tabPaket = mk("button", "Paket Rank", "jp-tab"); tabPaket.type = "button";
+      const tabStar = mk("button", "Per Bintang", "jp-tab"); tabStar.type = "button";
+      tabs.append(tabPaket, tabStar);
+
+      const body = mk("div", "", "");
+      body.id = "paketBody";
+      const state = { item: null };
+      const bar = mk("div", "", "");
+      bar.id = "paketBar"; bar.hidden = true;
+      const sumName = mk("b"), sumSub = mk("small", "Joki Mobile Legends"), sumPrice = mk("em");
+      const sumL = mk("div"); sumL.append(sumName, sumSub);
+      const sum = mk("div", "", "jp-sum"); sum.append(sumL, sumPrice);
+      const go = mk("button", "Pesan Sekarang via WhatsApp", "btn btn--primary"); go.type = "button";
+      bar.append(sum, go);
+
+      const cards = [];
+      const groups = [];
+      rows.forEach((r) => { const g = r.grup || "Paket"; if (!groups.includes(g)) groups.push(g); });
+      const step1 = mk("div", "", "panel");
+      groups.forEach((g) => {
+        step1.append(mk("p", g, "jp-group"));
+        const grid = mk("div", "", "jp-grid");
+        rows.filter((r) => (r.grup || "Paket") === g).forEach((r) => {
+          const c = mk("button", "", "jp-card"); c.type = "button"; c.setAttribute("role", "radio"); c.setAttribute("aria-checked", "false");
+          c.append(mk("span", r.label, "jp-name"), mk("span", IDR(r.price), "jp-price"));
+          if (r.est) c.append(mk("span", "Est. " + r.est, "jp-est"));
+          c.addEventListener("click", () => {
+            state.item = r;
+            cards.forEach((x) => x.setAttribute("aria-checked", String(x === c)));
+            sumName.textContent = r.label; sumPrice.textContent = IDR(r.price);
+            bar.hidden = false; msg.textContent = "";
+          });
+          cards.push(c); grid.append(c);
+        });
+        step1.append(grid);
+      });
+
+      const uid = mk("input"); uid.placeholder = "User ID"; uid.maxLength = 30; uid.inputMode = "numeric"; uid.autocomplete = "off";
+      const zid = mk("input"); zid.placeholder = "Zone ID"; zid.maxLength = 10; zid.inputMode = "numeric"; zid.autocomplete = "off";
+      const nick = mk("input"); nick.placeholder = "Nickname (boleh kosong)"; nick.maxLength = 40;
+      const note = mk("textarea"); note.placeholder = "Catatan / req hero (boleh kosong)"; note.maxLength = 200; note.rows = 2;
+      const grid2 = mk("div", "", "field-grid"); grid2.append(field("User ID", uid), field("Zone ID", zid));
+      const msg = mk("p", "", "jp-msg");
+      const step2 = mk("div", "", "panel jp-form");
+      step2.append(mk("p", "Data akun", "jp-group"), grid2, field("Nickname", nick), field("Catatan", note),
+        mk("p", "Jangan tulis password di sini. Data login diminta admin lewat WhatsApp setelah pesanan dikonfirmasi.", "field-note"), msg);
+      body.append(step1, step2);
+      section.append(tabs, body, bar);
+
+      go.addEventListener("click", () => {
+        if (!state.item) { msg.textContent = "Pilih paket dulu."; return; }
+        if (!uid.value.trim() || !zid.value.trim()) { msg.textContent = "Isi User ID dan Zone ID dulu."; step2.scrollIntoView({ block: "center" }); return; }
+        const lines = [
+          "Halo RizzzStore.id, saya mau order joki paket.",
+          "",
+          "Paket: " + state.item.label,
+          "Harga: " + IDR(state.item.price) + " (konfirmasi admin)",
+          "User ID: " + uid.value.trim() + " (" + zid.value.trim() + ")",
+          nick.value.trim() ? "Nickname: " + nick.value.trim() : "",
+          note.value.trim() ? "Catatan: " + note.value.trim() : "",
+        ].filter((x) => x !== "");
+        window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+      });
+
+      window.setJokiMode = (mode) => {
+        document.body.dataset.joki = mode;
+        tabPaket.setAttribute("aria-pressed", String(mode === "paket"));
+        tabStar.setAttribute("aria-pressed", String(mode === "bintang"));
+      };
+      tabPaket.addEventListener("click", () => window.setJokiMode("paket"));
+      tabStar.addEventListener("click", () => window.setJokiMode("bintang"));
+      const preset = !!(location.hash === "#layanan" || location.hash === "#order");
+      window.setJokiMode(preset ? "bintang" : "paket");
+      const back = $(".backrow");
+      if (back) back.after(section); else $("main").prepend(section);
     })
     .catch(() => {});
 })();

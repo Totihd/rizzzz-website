@@ -14,6 +14,10 @@
 <form id="newTopup"><input id="tGame" list="tGames" placeholder="Game, contoh: Mobile Legends" maxlength="40" required><datalist id="tGames"></datalist><input id="tLabel" placeholder="Nominal, contoh: 86 Diamond" maxlength="50" required><input id="tPrice" type="number" min="1" placeholder="Harga jual (Rp), tanpa titik" required><select id="tCat"><option>Diamond</option><option>Special Item</option></select><label><input type="checkbox" id="tZone">Game ini butuh Zone ID</label><button>Tambah produk</button></form>
 <form id="bulkTopup"><p class="muted">Tambah banyak sekaligus. Satu produk per baris, format: nama|harga. Game, kategori, dan Zone ID mengikuti isian di atas.</p><textarea id="tBulk" rows="6" placeholder="86 Diamond|22000&#10;172 Diamond|44000"></textarea><button>Tambah semua</button></form>
 <div id="topups"></div></details>
+<details><summary>Paket Joki</summary>
+<form id="newJoki"><input id="jGrup" list="jGrups" placeholder="Kelompok, contoh: Paket Epic" maxlength="40" required><datalist id="jGrups"></datalist><input id="jLabel" placeholder="Nama paket, contoh: Epic V - Legend V" maxlength="60" required><input id="jPrice" type="number" min="1" placeholder="Harga (Rp), tanpa titik" required><input id="jEst" placeholder="Estimasi (boleh kosong), contoh: 1-2 hari" maxlength="30"><button>Tambah paket</button></form>
+<form id="bulkJoki"><p class="muted">Tambah banyak sekaligus. Satu paket per baris: nama|harga|estimasi (estimasi boleh kosong). Kelompok mengikuti isian di atas.</p><textarea id="jBulk" rows="6" placeholder="Epic V - Legend V|150000|1-2 hari&#10;Epic I - Mythic|205000"></textarea><button>Tambah semua</button></form>
+<div id="jokis"></div></details>
 <details><summary>Banner geser</summary>
 <form id="newBanner"><p class="muted">Ukuran paling pas 1600x600 piksel (lebar x tinggi). Maks. 3 MB.</p><label>Gambar banner<input id="bFile" type="file" accept="image/jpeg,image/png,image/webp" required></label><input id="bLink" placeholder="Link saat banner ditekan (boleh kosong, harus diawali https://)"><button>Tambah banner</button></form>
 <div id="banners"></div></details>
@@ -98,6 +102,7 @@ $("login").onsubmit = async (e) => {
     Object.keys(PRICING).forEach((s) => $("oService").add(new Option(s)));
     loadOrders().catch(() => ($("orders").textContent = "Order gagal dimuat. Sudah jalankan SQL fitur?"));
     loadTopups().catch(() => ($("topups").textContent = "Top Up gagal dimuat. Sudah jalankan SQL top up?"));
+    loadJokis().catch(() => ($("jokis").textContent = "Paket joki gagal dimuat. Sudah jalankan SQL paket joki?"));
     loadBanners().catch(() => ($("banners").textContent = "Banner gagal dimuat. Sudah jalankan SQL banner?"));
     loadAccounts().catch(() => ($("accounts").textContent = "Katalog gagal dimuat. Sudah jalankan SQL katalog?"));
     loadReviews().catch(() => ($("reviews").textContent = "Ulasan gagal dimuat."));
@@ -289,5 +294,52 @@ $("bulkTopup").onsubmit = async (e) => {
     say(items.length + " produk ditambahkan.");
     await loadTopups();
   } catch (err) { say("Gagal menambah. Sudah jalankan SQL top up?"); }
+};
+
+async function loadJokis() {
+  const rows = await api("/rest/v1/joki_packages?select=*&order=id.asc&limit=500");
+  $("jokis").replaceChildren();
+  $("jGrups").replaceChildren(...[...new Set(rows.map((r) => r.grup))].map((g) => new Option(g)));
+  rows.forEach((t) => {
+    const box = el("div");
+    box.className = "item";
+    const path = "/rest/v1/joki_packages?id=eq." + t.id;
+    box.append(el("p", t.grup + " · " + t.label + " · Rp " + t.price.toLocaleString("id-ID") + (t.est ? " · " + t.est : "") + (t.active ? "" : " · NONAKTIF")),
+      Object.assign(el("input"), { type: "number", min: 1, value: t.price, ariaLabel: "Harga baru" }),
+      button("Ubah harga", async () => { const v = Number(box.querySelector("input").value); if (!(v > 0)) return say("Harga harus lebih dari 0."); await change(path, "PATCH", { price: v }); await loadJokis(); say("Harga diubah."); }),
+      button(t.active ? "Nonaktifkan" : "Aktifkan", async () => { await change(path, "PATCH", { active: !t.active }); await loadJokis(); }),
+      button("Hapus", async () => { if (!confirm("Hapus " + t.label + "?")) return; await change(path, "DELETE"); await loadJokis(); }));
+    $("jokis").append(box);
+  });
+}
+$("newJoki").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await change("/rest/v1/joki_packages", "POST", { grup: $("jGrup").value.trim(), label: $("jLabel").value.trim(), price: Number($("jPrice").value), est: $("jEst").value.trim() || null });
+    $("jLabel").value = ""; $("jPrice").value = ""; $("jEst").value = "";
+    say("Paket ditambahkan.");
+    await loadJokis();
+  } catch (err) { say("Gagal menambah paket. Sudah jalankan SQL paket joki?"); }
+};
+$("bulkJoki").onsubmit = async (e) => {
+  e.preventDefault();
+  const grup = $("jGrup").value.trim();
+  if (!grup) return say("Isi nama kelompok dulu, contoh: Paket Epic.");
+  const items = [];
+  for (const line of $("jBulk").value.split("\n")) {
+    if (!line.trim()) continue;
+    const [label, price, est] = line.split("|").map((s) => s.trim());
+    const value = Number((price || "").replace(/\./g, ""));
+    if (!label || label.length > 60 || !Number.isInteger(value) || value <= 0) return say("Baris tidak valid: " + line);
+    items.push({ grup, label, price: value, est: est || null });
+  }
+  if (!items.length) return say("Belum ada baris yang diisi.");
+  if (items.length > 100) return say("Maksimal 100 baris sekali tambah.");
+  try {
+    await change("/rest/v1/joki_packages", "POST", items);
+    $("jBulk").value = "";
+    say(items.length + " paket ditambahkan.");
+    await loadJokis();
+  } catch (err) { say("Gagal menambah. Sudah jalankan SQL paket joki?"); }
 };
 </script></body></html>
