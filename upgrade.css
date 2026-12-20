@@ -1,0 +1,69 @@
+/* RizzzStore tampilan baru: gambar per menu + gerakan. Semua animasi mati otomatis kalau HP diset "kurangi gerakan". */
+:root{--glow:#3d7dffaa}
+/* ---------- kartu kategori beranda ---------- */
+.cat{padding:0;overflow:hidden;position:relative;transform-style:preserve-3d}
+.cat__media{position:relative;height:150px;overflow:hidden;background:radial-gradient(120% 90% at 70% 10%,#1d3f8a 0%,#0e1830 55%,#0a0b0d 100%)}
+.cat__media img{position:absolute;right:6%;bottom:-6%;height:128%;width:auto;max-width:none;object-fit:contain;filter:drop-shadow(0 10px 18px #000a);transition:transform .6s var(--ease)}
+.cat__media svg{position:absolute;inset:0;width:100%;height:100%}
+.cat__media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,var(--panel) 100%)}
+.cat__icon,.cat__title,.cat__desc,.cat__go{margin-left:20px;margin-right:20px}
+.cat__icon{display:none}
+.cat__title{margin-top:2px;font-size:1.25rem}
+.cat__go{margin-bottom:20px;display:inline-flex;gap:6px;align-items:center;transition:gap .25s var(--ease)}
+.cat:hover .cat__go{gap:12px}
+.cat:hover .cat__media img{transform:scale(1.07) translateY(-4px)}
+.cat::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 40%,#ffffff1f 50%,transparent 60%);transform:translateX(-120%);transition:transform .8s var(--ease)}
+.cat:hover::before{transform:translateX(120%)}
+/* ---------- banner halaman (Joki / Top Up / Akun) ---------- */
+.pagehero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-lg);margin:14px auto 0;min-height:150px;display:flex;align-items:center;background:radial-gradient(120% 120% at 85% 0%,#1d3f8a 0%,#0e1830 50%,#0a0b0d 100%)}
+.pagehero__txt{position:relative;z-index:2;padding:22px 20px;max-width:62%}
+.pagehero__txt p{color:var(--accent);font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px}
+.pagehero__txt h2{font-family:var(--display);font-size:clamp(1.4rem,5vw,2rem);line-height:1.1;margin:0 0 6px}
+.pagehero__txt span{color:var(--dim);font-size:14px}
+.pagehero img{position:absolute;right:2%;bottom:-8%;height:125%;width:auto;max-width:none;filter:drop-shadow(0 10px 18px #000a)}
+.pagehero svg{position:absolute;right:0;top:0;height:100%;width:50%}
+/* ---------- ikon rank & diamond di kartu ---------- */
+.jp-card .jp-ico,.tu-card .tu-ico{width:36px;height:36px;flex:none;display:block}
+.jp-top,.tu-top{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+/* ---------- ticker ---------- */
+.ticker{overflow:hidden;border-block:1px solid var(--line);background:#0d1017;margin:8px 0}
+.ticker__row{display:flex;gap:36px;width:max-content;padding:11px 0;color:var(--dim);font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.ticker__row b{color:var(--accent);font-weight:700}
+/* ---------- progress scroll ---------- */
+.fx-progress{position:fixed;left:0;top:0;height:3px;width:100%;z-index:400;background:linear-gradient(90deg,var(--accent),#7fb0ff);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+/* ---------- dock ---------- */
+.dock__btn{position:relative;transition:color .2s,transform .15s}
+.dock__btn:active{transform:scale(.9)}
+.dock__btn.is-active::before{content:"";position:absolute;top:-9px;left:30%;right:30%;height:3px;border-radius:0 0 4px 4px;background:var(--accent)}
+@media (hover:none) and (pointer:coarse){.cat:hover{transform:none}}
+/* ---------- gerakan (hanya kalau tidak diminta dikurangi) ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .fx{opacity:0;transform:translateY(22px) scale(.98);transition:opacity .6s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--fi,0)*70ms)}
+  .fx.fx-in{opacity:1;transform:none}
+  .hero__art-img{animation:fxfloat 6s ease-in-out infinite}
+  @keyframes fxfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+  .hero__title{animation:fxup .8s var(--ease) both}
+  .hero__lead,.hero__actions{animation:fxup .8s .15s var(--ease) both}
+  @keyframes fxup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .ticker__row{animation:fxmarquee 28s linear infinite}
+  .ticker:hover .ticker__row{animation-play-state:paused}
+  @keyframes fxmarquee{to{transform:translateX(-50%)}}
+  .btn--primary{position:relative;overflow:hidden}
+  .btn--primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-130%);animation:fxshine 3.8s 1.5s infinite}
+  @keyframes fxshine{to{transform:translateX(130%)}}
+  .btn:active{transform:scale(.97)}
+  .wa-float{animation:fxpulse 2.6s infinite}
+  @keyframes fxpulse{0%{box-shadow:0 0 0 0 #35c07a88}70%{box-shadow:0 0 0 16px #35c07a00}100%{box-shadow:0 0 0 0 #35c07a00}}
+  .view-anim{animation:fxview .45s var(--ease) both}
+  @keyframes fxview{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .jp-card,.tu-card,.pay-card,.service{transition:transform .25s var(--ease),border-color .2s,box-shadow .25s}
+  .jp-card:hover,.tu-card:hover,.pay-card:hover{transform:translateY(-4px);box-shadow:0 12px 28px #0008}
+  .jp-card:active,.tu-card:active{transform:scale(.97)}
+  .jp-card[aria-checked=true] .jp-ico,.tu-card[aria-checked=true] .tu-ico{animation:fxpop .45s var(--ease)}
+  @keyframes fxpop{0%{transform:scale(1)}50%{transform:scale(1.25) rotate(-6deg)}100%{transform:scale(1)}}
+  .pagehero img,.pagehero svg{animation:fxfloat 7s ease-in-out infinite}
+  .pagehero__txt{animation:fxup .7s var(--ease) both}
+  .cat__media svg .spark{animation:fxtw 2.4s ease-in-out infinite}
+  .cat__media svg .spark:nth-of-type(2n){animation-delay:.8s}
+  @keyframes fxtw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+}
