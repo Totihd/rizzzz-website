@@ -5,7 +5,7 @@
 <form id="login"><input id="email" type="email" placeholder="Email" required><input id="pass" type="password" placeholder="Password" required><button>Masuk</button></form>
 <div id="panel" hidden>
 <details open><summary>Order</summary>
-<form id="newOrder"><input id="oName" placeholder="Nama pembeli" required><select id="oService"></select><button>Buat kode order</button></form>
+<form id="newOrder"><input id="oName" placeholder="Nama pembeli" required><select id="oService"></select><input id="oProduk" placeholder="Atau tulis produk, contoh: 56 Diamond (ID 123 / 2201)" maxlength="80"><input id="oTotal" type="number" min="1" placeholder="Total bayar (Rp), tanpa titik"><button>Buat kode order</button></form>
 <div id="orders"></div></details>
 <details><summary>Katalog akun</summary>
 <form id="newAccount"><input id="aTitle" placeholder="Judul, contoh: Akun Mythic 80 skin" maxlength="60" required><input id="aRank" placeholder="Rank" maxlength="30" required><input id="aSkins" type="number" min="0" placeholder="Jumlah skin" required><input id="aPrice" type="number" min="1" placeholder="Harga (Rp), tanpa titik" required><textarea id="aDesc" placeholder="Keterangan. JANGAN tulis email atau password." maxlength="300"></textarea><label>Foto (maks. 3 MB)<input id="aPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Tambah akun</button></form>
@@ -137,12 +137,14 @@ async function loadOrders() {
     const box = el("div");
     box.className = "item";
     const status = el("select");
-    ["Menunggu", "Diproses", "Selesai", "Dibatalkan"].forEach((s) => status.add(new Option(s)));
-    status.value = o.status;
+    ["Menunggu dicek", "Silakan bayar", "Pembayaran diterima", "Diproses", "Selesai", "Dibatalkan", "Kedaluwarsa"].forEach((s) => status.add(new Option(s)));
+    status.value = o.status === "Menunggu" ? "Menunggu dicek" : o.status;
     const note = Object.assign(el("input"), { value: o.note, placeholder: "Catatan (terlihat oleh pembeli)", maxLength: 200 });
     const path = "/rest/v1/orders?code=eq." + encodeURIComponent(o.code);
     box.append(el("p", o.code + " · " + o.customer + " · " + o.service), status, note,
-      button("Update", async () => { await change(path, "PATCH", { status: status.value, note: note.value, updated_at: new Date().toISOString() }); say(o.code + " diperbarui."); }),
+      button("Update", async () => { const patch = { status: status.value, note: note.value, updated_at: new Date().toISOString() };
+        if (status.value === "Silakan bayar" && o.status !== "Silakan bayar") patch.pay_by = new Date(Date.now() + 3600000).toISOString();
+        await change(path, "PATCH", patch); say(o.code + " diperbarui."); }),
       button("Hapus order", async () => { if (!confirm("Hapus " + o.code + "?")) return; await change(path, "DELETE"); await loadOrders(); }));
     $("orders").append(box);
   });
@@ -152,7 +154,8 @@ $("newOrder").onsubmit = async (e) => {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const code = "RZ-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => chars[n % 32]).join("");
   try {
-    await change("/rest/v1/orders", "POST", { code, customer: $("oName").value.trim(), service: $("oService").value });
+    await change("/rest/v1/orders", "POST", { code, customer: $("oName").value.trim(), service: $("oProduk").value.trim() || $("oService").value, total: Number($("oTotal").value) || null });
+    $("oProduk").value = ""; $("oTotal").value = "";
     $("oName").value = "";
     say("Kode order: " + code + " (kirim ke pembeli)");
     await loadOrders();
