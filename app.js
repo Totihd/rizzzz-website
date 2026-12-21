@@ -595,6 +595,29 @@
     ]},
   ];
 
+  function trxCard(r) {
+    const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const st = r.status === "Menunggu" ? "Menunggu dicek" : r.status;
+    const steps = ["Pesanan masuk", "Silakan bayar", "Diproses", "Selesai"];
+    const at = { "Menunggu dicek": 0, "Silakan bayar": 1, "Pembayaran diterima": 2, "Diproses": 2, "Selesai": 3 }[st];
+    const bad = at === undefined;
+    const doneAll = st === "Selesai";
+    const stepper = bad ? "" : '<div class="trx-st">' + steps.map((n, k) =>
+      '<div class="trx-s' + (k < at || doneAll ? " ok" : k === at ? " now" : "") + '"><i>' + (k < at || doneAll ? "✓" : k + 1) + "</i>" + n + "</div>").join("") + "</div>";
+    const tm = (d) => d ? new Date(d).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short", year: "numeric" }) + " WIB" : "";
+    const row = (k, v) => v ? '<div class="trx-r"><span>' + k + "</span><span>" + esc(v) + "</span></div>" : "";
+    const hint = { "Menunggu dicek": "Admin lagi cek pesananmu. Belum perlu bayar dulu ya.", "Silakan bayar": "Admin sudah cek. Bayar sebelum batas waktu, lalu kirim bukti ke admin.", "Pembayaran diterima": "Pembayaran sudah masuk, sebentar lagi diproses.", "Diproses": "Pesananmu lagi dikerjakan admin.", "Selesai": "Pesanan sudah selesai. Makasih ya!", "Dibatalkan": "Pesanan ini dibatalkan. Hubungi admin kalau ada yang kurang jelas.", "Kedaluwarsa": "Batas waktu bayar sudah lewat. Hubungi admin kalau masih mau lanjut." }[st] || "";
+    return '<div class="trx">' + stepper +
+      '<div class="trx-box"><strong>' + esc(r.service) + "</strong>" +
+      row("No. Transaksi", r.code) + row("Status", st) +
+      (r.total ? row("Total bayar", IDR(r.total)) : "") + row("Dipesan", tm(r.created_at)) +
+      (st === "Silakan bayar" && r.pay_by ? row("Bayar sebelum", tm(r.pay_by)) : "") +
+      row("Catatan", r.note) +
+      (hint ? '<p class="trx-hint">' + hint + "</p>" : "") +
+      (st === "Silakan bayar" ? '<button type="button" class="btn btn--primary btn--block" data-trx-qris>Lihat QRIS</button>' : "") +
+      '<a class="btn btn--ghost btn--block" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/' + WHATSAPP + "?text=" + encodeURIComponent("Halo, saya mau tanya order " + r.code) + '">Chat admin</a></div></div>';
+  }
+
   function renderTransactions() {
     simpleContent.innerHTML =
       '<p class="eyebrow">RizzzStore.id</p><h2 class="section-title">Cek Transaksi</h2>' +
@@ -614,11 +637,10 @@
         });
         if (!res.ok) throw new Error(res.status);
         const row = (await res.json())[0];
-        out.textContent = row
-          ? "Layanan: " + row.service + "\nStatus: " + row.status +
-            (row.note ? "\nCatatan: " + row.note : "") +
-            "\nDiperbarui: " + new Date(row.updated_at).toLocaleString("id-ID")
-          : "Kode tidak ditemukan. Periksa lagi atau hubungi admin.";
+        out.style.whiteSpace = "normal";
+        if (!row) { out.textContent = "Kode tidak ditemukan. Periksa lagi atau hubungi admin."; return; }
+        out.innerHTML = trxCard(row);
+        const q = out.querySelector("[data-trx-qris]"); if (q) q.addEventListener("click", () => window.showQris && window.showQris());
       } catch (e) {
         out.textContent = "Gagal mengecek. Coba lagi nanti.";
       }
