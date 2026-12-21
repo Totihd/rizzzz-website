@@ -133,7 +133,7 @@ body[data-view="akun"] [data-view-in]:not([data-view-in~="akun"]){display:none!i
 .more-list{display:grid;gap:10px;margin-top:18px}
 </style>
 <link rel="stylesheet" href="upgrade.css?v=1">
-<link rel="stylesheet" href="emas.css?v=1">
+<link rel="stylesheet" href="es.css?v=1">
 </head>
 
 <body class="has-intro" data-view="home">
@@ -186,27 +186,32 @@ body[data-view="akun"] [data-view-in]:not([data-view-in~="akun"]){display:none!i
 
     <div class="shell backrow" data-view-in="joki topup akun"><a href="#home">← Beranda</a></div>
 
-    <section class="eh" id="home" data-view-in="home" aria-label="Beranda">
-      <p class="eh-eye">MOBILE LEGENDS · RIZZZSTORE</p>
-      <h1 class="eh-title">NAIK RANK.<br />TOP UP.<br />BELI AKUN.</h1>
-      <div class="eh-stage" id="ehStage" aria-roledescription="carousel">
-        <div class="eh-ring"></div>
-        <button class="eh-card" type="button" data-i="0" aria-label="Joki rank"><img src="assets/chars/char2.webp" alt="" width="788" height="1400" decoding="async" /></button>
-        <button class="eh-card" type="button" data-i="1" aria-label="Top up diamond"><img src="assets/chars/char1.webp" alt="" width="788" height="1400" decoding="async" /></button>
-        <button class="eh-card" type="button" data-i="2" aria-label="Jual beli akun"><img src="assets/chars/char4.webp" alt="" width="782" height="1400" decoding="async" /></button>
-        <button class="eh-card" type="button" data-i="3" aria-label="Cek transaksi"><img src="assets/chars/char3.webp" alt="" width="821" height="1400" decoding="async" /></button>
+    <section class="kw" id="home" data-view-in="home" aria-label="Beranda">
+      <div class="kw-cloud c1" aria-hidden="true"></div><div class="kw-cloud c2" aria-hidden="true"></div>
+      <div class="shell kw-hero">
+        <div class="kw-copy">
+          <span class="kw-pill">★ Mobile Legends</span>
+          <h1 class="kw-title">Joki, Top Up<br>&amp; Akun <i aria-hidden="true">✧</i></h1>
+          <p class="kw-lead">Mau naik rank, isi diamond, atau cari akun ML? Semuanya ada di sini, tinggal pilih terus chat admin.</p>
+          <div class="kw-btns"><button class="kw-big" type="button" data-go="joki">Mulai Joki</button><button class="kw-alt" type="button" data-go="topup">Top Up</button></div>
+        </div>
+        <div class="kw-mas" aria-hidden="true"><span class="sp s1">✦</span><span class="sp s2">✧</span><span class="sp s3">✦</span><img src="assets/chars/char2.webp" alt="" width="788" height="1400" decoding="async"></div>
       </div>
-      <div class="eh-lab" aria-live="polite">
-        <h2 id="ehT">JOKI RANK</h2>
-        <p id="ehP">Dari Epic sampai Immortal. Bisa per bintang atau paket.</p>
-        <button class="eh-cta" id="ehB" type="button">BUKA JOKI →</button>
-        <div class="eh-dots" role="tablist" aria-label="Pilih menu"><i></i><i></i><i></i><i></i></div>
-      </div>
-      <div class="ticker" aria-hidden="true"><div class="ticker__row"><span>JOKI RANK</span><span><b>◆</b></span><span>TOP UP DIAMOND</span><span><b>◆</b></span><span>JUAL BELI AKUN</span><span><b>◆</b></span><span>ADMIN 24/7</span><span><b>◆</b></span><span>JOKI RANK</span><span><b>◆</b></span><span>TOP UP DIAMOND</span><span><b>◆</b></span><span>JUAL BELI AKUN</span><span><b>◆</b></span><span>ADMIN 24/7</span><span><b>◆</b></span></div></div>
-      <div class="eh-stats shell">
-        <div><b>04</b><span>Jenis joki</span></div>
-        <div><b>24/7</b><span>Admin online</span></div>
-        <div><b class="hero__badge-price">Rp 3.000<small>/★</small></b><span>Joki mulai dari</span></div>
+      <div class="shell">
+        <h2 class="kw-h">Mau apa hari ini?</h2>
+        <div class="kw-cats">
+          <button class="kw-cat t1" type="button" data-go="joki"><span class="kw-av"><img src="assets/chars/char2-sm.webp" alt="" loading="lazy" decoding="async"></span><span class="kw-tx"><strong>Joki Rank</strong><small>Naik rank dibantu admin</small></span><span class="kw-go">Buka</span></button>
+          <button class="kw-cat t2" type="button" data-go="topup"><span class="kw-av"><img src="assets/chars/char1-sm.webp" alt="" loading="lazy" decoding="async"></span><span class="kw-tx"><strong>Top Up</strong><small>Diamond dan item ML</small></span><span class="kw-go">Buka</span></button>
+          <button class="kw-cat t3" type="button" data-go="akun"><span class="kw-av"><img src="assets/chars/char4-sm.webp" alt="" loading="lazy" decoding="async"></span><span class="kw-tx"><strong>Jual Beli Akun</strong><small>Katalog RIZZZPEDIA</small></span><span class="kw-go">Lihat</span></button>
+          <button class="kw-cat t4" type="button" data-go="trx"><span class="kw-av"><img src="assets/chars/char3-sm.webp" alt="" loading="lazy" decoding="async"></span><span class="kw-tx"><strong>Cek Transaksi</strong><small>Lacak pesanan kamu</small></span><span class="kw-go">Cek</span></button>
+        </div>
+        <h2 class="kw-h">Cara ordernya gampang</h2>
+        <ol class="kw-steps">
+          <li class="kw-step"><b>1</b><span><strong>Pilih</strong><small>Paket joki, diamond, atau akun</small></span></li>
+          <li class="kw-step"><b>2</b><span><strong>Chat admin</strong><small>Pesanan masuk lewat WhatsApp</small></span></li>
+          <li class="kw-step"><b>3</b><span><strong>Bayar &amp; tunggu</strong><small>Admin kabarin kalau sudah beres</small></span></li>
+        </ol>
+        <p class="kw-note">✧ Joki mulai dari <b class="hero__badge-price">Rp 3.000<small>/★</small></b></p>
       </div>
     </section>
 
@@ -804,6 +809,6 @@ body[data-view="akun"] [data-view-in]:not([data-view-in~="akun"]){display:none!i
 
   <script src="app.js?v=6"></script>
   <script src="fx.js?v=2" defer></script>
-  <script src="emas.js?v=1" defer></script>
+  <script src="es.js?v=1" defer></script>
 </body>
 </html>

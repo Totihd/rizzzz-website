@@ -107,7 +107,7 @@
     if (!io) io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("fx-in"); io.unobserve(e.target); } });
     }, { threshold: 0.12 });
-    document.querySelectorAll(".cat,.pay-card,.jp-card,.tu-card,.service,.trust > *,.acc-card,.pagehero").forEach(function (el) {
+    document.querySelectorAll(".cat,.pay-card,.jp-card,.tu-card,.service,.trust > *,.acc-card,.pagehero,.kw-cat,.kw-step").forEach(function (el) {
       if (el.dataset.fx) return;
       el.dataset.fx = "1";
       var sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
