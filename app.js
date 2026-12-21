@@ -606,7 +606,7 @@
       '<div class="trx-s' + (k < at || doneAll ? " ok" : k === at ? " now" : "") + '"><i>' + (k < at || doneAll ? "✓" : k + 1) + "</i>" + n + "</div>").join("") + "</div>";
     const tm = (d) => d ? new Date(d).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short", year: "numeric" }) + " WIB" : "";
     const row = (k, v) => v ? '<div class="trx-r"><span>' + k + "</span><span>" + esc(v) + "</span></div>" : "";
-    const hint = { "Menunggu dicek": "Admin lagi cek pesananmu. Belum perlu bayar dulu ya.", "Silakan bayar": "Admin sudah cek. Bayar sebelum batas waktu, lalu kirim bukti ke admin.", "Pembayaran diterima": "Pembayaran sudah masuk, sebentar lagi diproses.", "Diproses": "Pesananmu lagi dikerjakan admin.", "Selesai": "Pesanan sudah selesai. Makasih ya!", "Dibatalkan": "Pesanan ini dibatalkan. Hubungi admin kalau ada yang kurang jelas.", "Kedaluwarsa": "Batas waktu bayar sudah lewat. Hubungi admin kalau masih mau lanjut." }[st] || "";
+    const hint = { "Menunggu dicek": "Pesananmu sudah masuk. Admin lagi cek dulu, jadi belum perlu bayar ya. Biar cepat, kabari admin lewat tombol Chat admin.", "Silakan bayar": "Admin sudah cek. Bayar sebelum batas waktu, lalu kirim bukti ke admin.", "Pembayaran diterima": "Pembayaran sudah masuk, sebentar lagi diproses.", "Diproses": "Pesananmu lagi dikerjakan admin.", "Selesai": "Pesanan sudah selesai. Makasih ya!", "Dibatalkan": "Pesanan ini dibatalkan. Hubungi admin kalau ada yang kurang jelas.", "Kedaluwarsa": "Batas waktu bayar sudah lewat. Hubungi admin kalau masih mau lanjut." }[st] || "";
     return '<div class="trx">' + stepper +
       '<div class="trx-box"><strong>' + esc(r.service) + "</strong>" +
       row("No. Transaksi", r.code) + row("Status", st) +
@@ -618,6 +618,8 @@
       '<a class="btn btn--ghost btn--block" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/' + WHATSAPP + "?text=" + encodeURIComponent("Halo, saya mau tanya order " + r.code) + '">Chat admin</a></div></div>';
   }
 
+  let trxPrefill = "";
+  window.openTrx = (code) => { trxPrefill = code || ""; setPage("transactions"); };
   function renderTransactions() {
     simpleContent.innerHTML =
       '<p class="eyebrow">RizzzStore.id</p><h2 class="section-title">Cek Transaksi</h2>' +
@@ -627,6 +629,9 @@
       '<p class="section-lead" aria-live="polite" style="white-space:pre-line"></p>';
     const form = simpleContent.querySelector("form");
     const out = simpleContent.lastElementChild;
+    const codeInput = form.querySelector("input");
+    let last = ""; try { last = localStorage.getItem("rz_last_order") || ""; } catch (e) {}
+    const pre = trxPrefill || last; trxPrefill = ""; if (pre) codeInput.value = pre;
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       out.textContent = "Mencari...";
@@ -645,6 +650,7 @@
         out.textContent = "Gagal mengecek. Coba lagi nanti.";
       }
     });
+    if (pre && pre === (codeInput.value)) { try { form.requestSubmit(); } catch (x) {} }
   }
 
   function renderHelp() {
@@ -1356,7 +1362,7 @@
 
       const sum = mk("div", "", "tu-sum");
       const s4 = mk("div", "", "panel");
-      const submit = mk("button", "Pesan via WhatsApp", "btn btn--primary btn--block");
+      const submit = mk("button", "Pesan Sekarang", "btn btn--primary btn--block");
       submit.type = "button";
       const msg = mk("p", "", "tu-msg");
       msg.setAttribute("aria-live", "polite");
@@ -1421,7 +1427,20 @@
         msg.textContent = problem;
         if (problem) return;
         const lines = ["Halo, saya mau top up.", "", "Game: " + item.game, "User ID: " + id, needZone() ? "Zone ID: " + zone : "", "Nominal: " + item.label, "Harga: " + IDR(item.price) + " (konfirmasi admin)", "Pembayaran: " + state.pay].filter((l, i) => l || i === 1);
-        window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+        const fallback = () => window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+        submit.disabled = true; msg.textContent = "Membuat pesanan...";
+        fetch(SUPABASE_URL + "/rest/v1/rpc/buat_order", {
+          method: "POST", headers: SUPA_HEADERS,
+          body: JSON.stringify({ p_item: item.id, p_uid: id, p_zone: needZone() ? zone : "", p_pay: state.pay }),
+        })
+          .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then((code) => {
+            try { localStorage.setItem("rz_last_order", code); } catch (e) {}
+            msg.textContent = "";
+            window.openTrx(code);
+          })
+          .catch(() => { msg.textContent = "Pesanan online lagi bermasalah, lanjut lewat WhatsApp ya."; fallback(); })
+          .finally(() => { submit.disabled = false; });
       });
 
       $("main").insertBefore(section, document.getElementById("akun") || $("#order"));
