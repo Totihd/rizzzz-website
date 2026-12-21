@@ -49,9 +49,9 @@
 
   /* ---------- banner di atas halaman Joki / Top Up / Akun ---------- */
   var HERO = {
-    joki: ["Joki Mobile Legends", "Rank naik, kamu tinggal santai", "Epic sampai Immortal. Region ID dan MY.", "assets/chars/char2.webp"],
-    topup: ["Top Up Diamond", "Isi diamond dan item spesial", "Pesan lewat WhatsApp, dikonfirmasi admin dulu.", null],
-    akun: ["Jual Beli Akun", "RIZZZPEDIA", "Rank dan skin jelas, bisa dibagikan ke status.", "assets/chars/char4.webp"]
+    joki: ["Joki Mobile Legends", "Joki", "Dari Epic sampai Immortal. Region ID dan MY.", "assets/chars/char2.webp"],
+    topup: ["Top Up Diamond", "Top Up", "Diamond dan item spesial ML. Dicek admin dulu sebelum kamu bayar.", null],
+    akun: ["Jual Beli Akun", "RIZZZPEDIA", "Rank dan skin kelihatan jelas. Bisa dibagikan ke status WA.", "assets/chars/char4.webp"]
   };
   function addPageHeroes() {
     var back = document.querySelector(".backrow");
@@ -75,7 +75,7 @@
   function addTicker() {
     var hero = document.getElementById("home");
     if (!hero || document.querySelector(".ticker")) return;
-    var items = ["Joki Rank", "Epic <b>→</b> Immortal", "Top Up Diamond", "Jual Beli Akun", "Order via WhatsApp", "Admin 24/7"];
+    var items = ["Joki Rank", "Top Up Diamond", "Jual Beli Akun", "Admin 24/7"];
     var row = items.concat(items).map(function (t) { return "<span>" + t + "</span>"; }).join("<span><b>◆</b></span>");
     var t = h('<div class="ticker" data-view-in="home" aria-hidden="true"><div class="ticker__row">' + row + '<span><b>◆</b></span></div></div>');
     hero.after(t);

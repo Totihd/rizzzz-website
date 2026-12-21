@@ -567,31 +567,31 @@
 
   const helpGroups = [
     { name: "Umum", items: [
-      ["Apa itu RIZZZSTORE.ID?", "RIZZZSTORE.ID menyediakan layanan dan bantuan seputar kebutuhan gaming. Lihat daftar layanan dan pricelist di halaman Beranda sebelum memesan."],
-      ["Bagaimana cara menghubungi customer service?", "Tekan tombol Kirim Pesan di bawah halaman Bantuan untuk menghubungi admin via WhatsApp. Bisa juga lewat Instagram @rizzzjoki.id atau TikTok @rizzzstore.joki."],
-      ["Apakah ada biaya tambahan untuk transaksi?", "Harga mengikuti pricelist yang ditampilkan. Jika ada biaya atau ketentuan khusus, konfirmasikan dulu ke admin sebelum menyetujui pesanan."],
+      ["Apa itu RizzzStore.id?", "Toko joki rank, top up, dan jual beli akun Mobile Legends. Daftar layanan dan harganya ada di menu Joki dan Top Up."],
+      ["Gimana cara hubungi admin?", "Chat lewat tombol WhatsApp di pojok layar atau tombol Kirim pesan di bawah halaman ini. Bisa juga DM Instagram @rizzzjoki.id atau TikTok @rizzzstore.joki."],
+      ["Ada biaya tambahan nggak?", "Harga ikut daftar yang tampil di website. Kalau ada biaya khusus, admin kasih tahu dulu sebelum kamu setuju."],
     ]},
-    { name: "Top Up", items: [
-      ["Bagaimana cara memesan layanan?", "Pilih layanan di halaman Beranda, baca pricelist, lalu isi formulir pesanan. Periksa kembali detailnya sebelum lanjut ke WhatsApp."],
-      ["Bagaimana cara memilih layanan yang tepat?", "Buka kartu layanan yang sesuai, lalu tekan tombol pricelist untuk melihat paket dan harganya. Jika bingung, tanyakan ke admin."],
-      ["Berapa lama proses pesanan?", "Waktu pengerjaan berbeda sesuai jenis layanan dan antrean. Tanyakan estimasi terbaru ke admin sebelum memesan."],
-      ["Apakah saya bisa menulis request hero?", "Bisa. Isi kolom Req Hero / Request Hero pada formulir pesanan dengan hero yang kamu inginkan."],
+    { name: "Cara order", items: [
+      ["Cara ordernya gimana?", "Pilih layanan di menu Joki atau Top Up, isi datanya, lalu tekan tombol pesan. Detail pesananmu langsung kebuka di WhatsApp admin."],
+      ["Bingung pilih layanan yang mana?", "Cek pricelist tiap layanan dulu. Masih bingung? Tanya admin aja, nanti dibantu."],
+      ["Berapa lama prosesnya?", "Tergantung jenis layanan dan antrean. Tanya estimasinya ke admin sebelum order."],
+      ["Boleh request hero?", "Boleh. Isi kolom Req Hero di form order."],
     ]},
     { name: "Pembayaran", items: [
-      ["Bagaimana cara melanjutkan pemesanan?", "Setelah mengisi formulir, tekan Lanjut Order via WhatsApp. Pesan berisi detail pesanan akan disiapkan agar bisa dikonfirmasi dengan admin."],
-      ["Metode pembayaran apa yang tersedia?", "Konfirmasikan metode pembayaran yang tersedia langsung ke admin melalui WhatsApp sebelum membayar."],
-      ["Kapan saya harus membayar?", "Tunggu konfirmasi detail pesanan dan instruksi pembayaran dari admin. Jangan mengirim pembayaran sebelum rincian jelas."],
-      ["Apa yang harus saya lakukan setelah membayar?", "Simpan bukti pembayaran dan kirimkan ke admin sesuai instruksi, lalu tunggu konfirmasi."],
+      ["Habis isi form, lanjutnya gimana?", "Tekan tombol order, WhatsApp kebuka bawa detail pesananmu. Admin cek dulu, baru kasih arahan bayar."],
+      ["Bayarnya bisa pakai apa?", "QRIS, DANA, OVO, dan GoPay. Transfer bank belum ada. Nomor tujuan dikonfirmasi admin dulu."],
+      ["Kapan harus bayar?", "Setelah admin konfirmasi pesananmu. Jangan transfer sebelum rinciannya jelas."],
+      ["Habis bayar ngapain?", "Kirim bukti bayar ke admin, terus tunggu konfirmasi."],
     ]},
-    { name: "Pengembalian Dana", items: [
-      ["Apakah pembayaran bisa dikembalikan?", "Ketentuan pengembalian bergantung pada status dan kondisi pesanan. Hubungi admin dengan detail pesanan untuk meminta pemeriksaan."],
-      ["Bagaimana cara mengajukan pengembalian dana?", "Hubungi admin via WhatsApp, jelaskan kendala, dan sertakan detail pesanan serta bukti pembayaran jika ada."],
+    { name: "Refund", items: [
+      ["Bisa refund nggak?", "Tergantung status pesananmu. Kasih tahu admin detail pesanannya, nanti dicek."],
+      ["Cara ajukan refund?", "Chat admin di WhatsApp, ceritakan masalahnya, lalu kirim detail pesanan dan bukti bayar kalau ada."],
     ]},
     { name: "Keamanan", items: [
-      ["Apakah data pesanan saya aman?", "Berikan hanya informasi yang diperlukan untuk memproses pesanan. Jangan pernah membagikan kata sandi akun atau kode OTP ke siapa pun."],
-      ["Apakah saya perlu memberikan kode OTP?", "Tidak. Jangan berikan kode OTP, kata sandi, atau kode pemulihan kepada admin maupun pihak lain."],
-      ["Bagaimana memastikan detail pesanan benar?", "Periksa layanan, paket, nama, request hero, dan catatan sebelum menekan tombol order WhatsApp."],
-      ["Apa yang harus dilakukan jika menemukan kendala?", "Hubungi admin melalui kanal resmi dan jelaskan kendalanya. Jangan mengirimkan kata sandi atau kode keamanan."],
+      ["Datakku aman?", "Kirim data seperlunya aja. Jangan pernah bagikan OTP atau kata sandi ke siapa pun."],
+      ["Perlu kasih kode OTP?", "Nggak. OTP, kata sandi, dan kode pemulihan jangan dikasih ke admin atau siapa pun."],
+      ["Biar detail pesanan nggak salah gimana?", "Cek lagi layanan, paket, nama, hero, dan catatan sebelum tekan tombol order."],
+      ["Kalau ada kendala?", "Hubungi admin lewat kontak resmi yang ada di website, lalu ceritakan masalahnya. Jangan kirim kata sandi atau kode keamanan."],
     ]},
   ];
 
@@ -1165,7 +1165,7 @@
         grid.append(card);
       });
       section.append(make("p", "Jual beli akun · Katalog", ""), make("h2", "RIZZZPEDIA"),
-        make("p", "Baca dan sepakati aturan transaksi dengan admin sebelum membayar.", "margin-bottom:16px"), grid);
+        make("p", "Sebelum bayar, sepakati dulu aturan transaksinya sama admin.", "margin-bottom:16px"), grid);
       section.children[0].className = "eyebrow";
       section.children[1].className = "section-title";
       section.append(shareButton("Bagikan katalog", "Cek katalog akun RIZZZPEDIA"));
@@ -1277,7 +1277,7 @@
       const head = mk("div", "", "section-head");
       const title = mk("h2", "", "section-title");
       head.append(mk("p", "Top Up", "eyebrow"), title,
-        mk("p", "Isi ID, pilih nominal dan pembayaran. Pesanan dikirim ke WhatsApp admin dan dikonfirmasi sebelum kamu membayar.", "section-lead"));
+        mk("p", "Isi ID, pilih nominal, pilih pembayaran. Pesananmu masuk ke WhatsApp admin dan dicek dulu sebelum kamu bayar.", "section-lead"));
       section.append(head);
 
       const step = (n, label) => {
@@ -1300,7 +1300,7 @@
       const grid1 = mk("div", "", "field-grid");
       grid1.append(field("User ID", userId), zoneField);
       const s1 = step(1, "Masukkan ID akun");
-      s1.append(grid1, mk("p", "Cek User ID dan Zone ID di menu Profil dalam game. ID yang salah bisa membuat pesanan masuk ke akun orang lain.", "field-note"));
+      s1.append(grid1, mk("p", "Cek User ID dan Zone ID di menu Profil game. Kalau salah, diamond bisa masuk ke akun orang lain.", "field-note"));
 
       const catTabs = mk("div", "", "tu-tabs");
       const cards = mk("div", "", "tu-grid");
@@ -1330,7 +1330,7 @@
         });
         pays.append(b);
       });
-      s3.append(pays, mk("p", "Nomor tujuan dan nominal akhir dikonfirmasi admin lewat WhatsApp. Jangan kirim OTP atau kata sandi ke siapa pun.", "field-note"));
+      s3.append(pays, mk("p", "Nomor tujuan dan nominal akhir dikonfirmasi admin lewat WhatsApp. Jangan kasih OTP atau kata sandi ke siapa pun.", "field-note"));
 
       const sum = mk("div", "", "tu-sum");
       const s4 = mk("div", "", "panel");
@@ -1484,7 +1484,7 @@
       const msg = mk("p", "", "jp-msg");
       const step2 = mk("div", "", "panel jp-form");
       step2.append(mk("p", "Data akun", "jp-group"), grid2, field("Nickname", nick), field("Catatan", note),
-        mk("p", "Jangan tulis password di sini. Data login diminta admin lewat WhatsApp setelah pesanan dikonfirmasi.", "field-note"), (() => { const q = mk("button", "Lihat QRIS pembayaran", "btn btn--ghost"); q.type = "button"; q.style.marginTop = "12px"; q.addEventListener("click", () => window.showQris && window.showQris()); return q; })(), msg);
+        mk("p", "Jangan tulis password di sini ya. Kalau butuh data login, admin yang minta lewat WhatsApp.", "field-note"), (() => { const q = mk("button", "Lihat QRIS pembayaran", "btn btn--ghost"); q.type = "button"; q.style.marginTop = "12px"; q.addEventListener("click", () => window.showQris && window.showQris()); return q; })(), msg);
       body.append(step1, step2);
       section.append(tabs, body, bar);
 
@@ -1536,7 +1536,7 @@
       const h3 = document.createElement("h3"); h3.textContent = "Bayar dengan QRIS";
       const img = document.createElement("img"); img.src = QRIS_SRC; img.alt = "QRIS RizzzStore.id";
       const p = document.createElement("p");
-      p.textContent = "Ketik nominal sesuai total pesanan. Setelah bayar, kirim bukti transfer ke WhatsApp admin. Pesanan dikonfirmasi admin lebih dulu sebelum kamu membayar.";
+      p.textContent = "Bayar setelah pesananmu dikonfirmasi admin. Ketik nominal sesuai total, lalu kirim bukti transfer ke WhatsApp.";
       const act = document.createElement("div"); act.className = "qr-actions";
       const save = document.createElement("a"); save.className = "btn btn--ghost"; save.href = QRIS_SRC; save.download = "QRIS-RizzzStore.jpg"; save.textContent = "Simpan gambar";
       const wa = document.createElement("a"); wa.className = "btn btn--primary"; wa.target = "_blank"; wa.rel = "noopener"; wa.textContent = "Kirim bukti ke WhatsApp"; wa.id = "qrisWa";
