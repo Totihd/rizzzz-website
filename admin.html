@@ -133,18 +133,37 @@ async function change(path, method, body) {
 async function loadOrders() {
   const rows = await api("/rest/v1/orders?select=*&order=created_at.desc&limit=50");
   $("orders").replaceChildren();
+  if (!rows.length) { $("orders").append(el("p", "Belum ada order. Buat satu dulu di atas.")); return; }
+  const NEXT = {
+    "Menunggu dicek": [["Silakan bayar", "Silakan bayar"], ["Tolak / batal", "Dibatalkan"]],
+    "Silakan bayar": [["Pembayaran diterima", "Pembayaran diterima"], ["Kedaluwarsa", "Kedaluwarsa"], ["Batalkan", "Dibatalkan"]],
+    "Pembayaran diterima": [["Mulai proses", "Diproses"]],
+    "Diproses": [["Tandai Selesai", "Selesai"]],
+    "Selesai": [], "Dibatalkan": [["Buka lagi", "Menunggu dicek"]], "Kedaluwarsa": [["Buka lagi", "Silakan bayar"]],
+  };
   rows.forEach((o) => {
     const box = el("div");
     box.className = "item";
-    const status = el("select");
-    ["Menunggu dicek", "Silakan bayar", "Pembayaran diterima", "Diproses", "Selesai", "Dibatalkan", "Kedaluwarsa"].forEach((s) => status.add(new Option(s)));
-    status.value = o.status === "Menunggu" ? "Menunggu dicek" : o.status;
-    const note = Object.assign(el("input"), { value: o.note, placeholder: "Catatan (terlihat oleh pembeli)", maxLength: 200 });
+    const cur = o.status === "Menunggu" ? "Menunggu dicek" : o.status;
     const path = "/rest/v1/orders?code=eq." + encodeURIComponent(o.code);
-    box.append(el("p", o.code + " · " + o.customer + " · " + o.service), status, note,
-      button("Update", async () => { const patch = { status: status.value, note: note.value, updated_at: new Date().toISOString() };
-        if (status.value === "Silakan bayar" && o.status !== "Silakan bayar") patch.pay_by = new Date(Date.now() + 3600000).toISOString();
-        await change(path, "PATCH", patch); say(o.code + " diperbarui."); }),
+    const note = Object.assign(el("input"), { value: o.note, placeholder: "Catatan (terlihat oleh pembeli)", maxLength: 200 });
+    const setTo = async (st) => {
+      const patch = { status: st, note: note.value, updated_at: new Date().toISOString() };
+      if (st === "Silakan bayar") patch.pay_by = new Date(Date.now() + 3600000).toISOString();
+      await change(path, "PATCH", patch);
+      say(o.code + " jadi: " + st);
+      await loadOrders();
+    };
+    const info = el("p", o.code + " · " + o.customer + " · " + o.service + (o.total ? " · Rp " + o.total.toLocaleString("id-ID") : ""));
+    const badge = el("p", "Status sekarang: " + cur);
+    badge.style.fontWeight = "700";
+    box.append(info, badge, note);
+    (NEXT[cur] || []).forEach(([label, st], k) => {
+      const b = button(label, () => setTo(st));
+      if (k === 0) b.style.fontWeight = "700";
+      box.append(b);
+    });
+    box.append(button("Simpan catatan", async () => { await change(path, "PATCH", { note: note.value, updated_at: new Date().toISOString() }); say("Catatan disimpan."); }),
       button("Hapus order", async () => { if (!confirm("Hapus " + o.code + "?")) return; await change(path, "DELETE"); await loadOrders(); }));
     $("orders").append(box);
   });
