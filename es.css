@@ -68,3 +68,8 @@ h1,h2,h3,.btn,.dock__btn{font-family:var(--display);font-weight:900}
 .trx-box{border:3px solid #0f2740;border-radius:18px;box-shadow:0 5px 0 #0f2740;background:#fff;padding:14px;text-align:left}.trx-box>strong{display:block;margin-bottom:6px}
 .trx-r{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:2px dashed var(--line);font-size:14px}.trx-r span:first-child{color:var(--dim)}.trx-r span:last-child{font-weight:800;text-align:right}
 .trx-hint{background:var(--bg);border:2px dashed var(--line-2);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--dim);margin:10px 0}
+.tu-pay{border:3px solid #0f2740!important;border-radius:16px!important;box-shadow:0 4px 0 #0f2740;background:#fff!important}
+.tu-pay[aria-checked=true]{background:#dff2ff!important;border-color:#0e8cc7!important;box-shadow:0 4px 0 #0e8cc7!important}
+.tu-pay img{background:#fff;border-radius:8px;padding:3px;box-sizing:border-box}
+.tu-sum,.tu-pays{color:var(--text)}
+@media(min-width:760px){.kw-hero{padding-top:44px;padding-bottom:18px}.kw-mas::before{width:72%}.kw-mas{min-height:360px}.kw-mas img{height:340px}}

@@ -1633,7 +1633,7 @@
   "use strict";
   try { if (sessionStorage.getItem("rz_proof_off")) return; } catch (e) {}
   const css = document.createElement("style");
-  css.textContent = ".proof{position:fixed;left:12px;bottom:84px;z-index:60;max-width:min(320px,calc(100vw - 90px));display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--panel,#fff);color:var(--text,#111);border:3px solid var(--text,#111);border-radius:16px;box-shadow:0 4px 0 var(--text,#111);font-size:13px;line-height:1.35;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .35s,transform .35s}.proof.on{opacity:1;transform:none;pointer-events:auto}.proof b{display:block;font-size:13px}.proof small{color:var(--dim,#666)}.proof i{font-style:normal;font-size:20px}.proof button{all:unset;cursor:pointer;margin-left:4px;padding:4px 6px;color:var(--dim,#666);font-size:16px}@media(min-width:900px){.proof{bottom:20px}}@media(prefers-reduced-motion:reduce){.proof{transition:none}}";
+  css.textContent = ".proof{position:fixed;left:12px;bottom:84px;z-index:60;max-width:min(320px,calc(100vw - 90px));display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--panel,#fff);color:var(--text,#111);border:3px solid var(--text,#111);border-radius:16px;box-shadow:0 4px 0 var(--text,#111);font-size:13px;line-height:1.35;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .35s,transform .35s}.proof.on{opacity:1;transform:none;pointer-events:auto}.proof b{display:block;font-size:13px}.proof small{color:var(--dim,#666)}.proof i{font-style:normal;font-size:20px}.proof button{all:unset;cursor:pointer;margin-left:4px;padding:4px 6px;color:var(--dim,#666);font-size:16px}@media(prefers-reduced-motion:reduce){.proof{transition:none}}";
   document.head.append(css);
   const box = document.createElement("div");
   box.className = "proof"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
@@ -1664,9 +1664,9 @@
         s.textContent = r.produk + " \u00b7 " + ago(r.kapan);
         txt.append(b, s);
         box.classList.add("on");
-        setTimeout(() => { box.classList.remove("on"); setTimeout(show, 5000); }, 4500);
+        setTimeout(() => { box.classList.remove("on"); setTimeout(show, 3500); }, 5000);
       };
-      setTimeout(show, 9000);
+      setTimeout(show, 2500);
     })
     .catch(() => {});
 })();
