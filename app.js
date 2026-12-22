@@ -1322,13 +1322,35 @@
       };
 
       const gameTabs = mk("div", "", "tu-tabs");
+      let state_nick = "";
       const userId = mk("input"); userId.placeholder = "User ID"; userId.maxLength = 30; userId.autocomplete = "off"; userId.inputMode = "numeric";
       const zoneId = mk("input"); zoneId.placeholder = "Zone ID"; zoneId.maxLength = 10; zoneId.autocomplete = "off"; zoneId.inputMode = "numeric";
       const zoneField = field("Zone ID / Server", zoneId);
       const grid1 = mk("div", "", "field-grid");
       grid1.append(field("User ID", userId), zoneField);
       const s1 = step(1, "Masukkan ID akun");
-      s1.append(grid1, mk("p", "Cek User ID dan Zone ID di menu Profil game. Kalau salah, diamond bisa masuk ke akun orang lain.", "field-note"));
+      const nickBtn = mk("button", "Cek Nickname", "btn btn--ghost");
+      nickBtn.type = "button";
+      const nickOut = mk("p", "", "field-note");
+      nickOut.setAttribute("aria-live", "polite");
+      let nickGone = false;
+      state_nick = "";
+      nickBtn.addEventListener("click", () => {
+        const id = userId.value.trim(), zone = zoneId.value.trim();
+        state_nick = "";
+        if (!/^\d{5,14}$/.test(id) || !/^\d{1,6}$/.test(zone)) { nickOut.textContent = "Isi User ID dan Zone ID dulu (angka saja)."; return; }
+        nickBtn.disabled = true; nickOut.textContent = "Mengecek...";
+        fetch("/api/nick?id=" + encodeURIComponent(id) + "&zone=" + encodeURIComponent(zone), { cache: "no-store" })
+          .then((r) => { if (r.status === 404) { nickGone = true; nickBtn.style.display = "none"; nickOut.textContent = ""; throw new Error("off"); } return r.json(); })
+          .then((j) => {
+            if (j && j.ok) { state_nick = j.nick; nickOut.textContent = "Nickname: " + j.nick + " \u2713 (pastikan ini akunmu)"; }
+            else nickOut.textContent = "Nickname nggak ketemu. Cek lagi ID-nya, atau lanjut aja, nanti admin yang cek.";
+          })
+          .catch(() => { if (!nickGone) nickOut.textContent = "Cek nickname lagi bermasalah. Lanjut aja, nanti admin yang cek."; })
+          .finally(() => { nickBtn.disabled = false; });
+      });
+      [userId, zoneId].forEach((i) => i.addEventListener("input", () => { state_nick = ""; nickOut.textContent = ""; }));
+      s1.append(grid1, nickBtn, nickOut, mk("p", "Cek User ID dan Zone ID di menu Profil game. Kalau salah, diamond bisa masuk ke akun orang lain.", "field-note"));
 
       const catTabs = mk("div", "", "tu-tabs");
       const cards = mk("div", "", "tu-grid");
@@ -1431,8 +1453,14 @@
         submit.disabled = true; msg.textContent = "Membuat pesanan...";
         fetch(SUPABASE_URL + "/rest/v1/rpc/buat_order", {
           method: "POST", headers: SUPA_HEADERS,
-          body: JSON.stringify({ p_item: item.id, p_uid: id, p_zone: needZone() ? zone : "", p_pay: state.pay }),
+          body: JSON.stringify(Object.assign({ p_item: item.id, p_uid: id, p_zone: needZone() ? zone : "", p_pay: state.pay }, state_nick ? { p_nick: state_nick } : {})),
         })
+          .then((r) => {
+            if (!r.ok && state_nick) {
+              return fetch(SUPABASE_URL + "/rest/v1/rpc/buat_order", { method: "POST", headers: SUPA_HEADERS, body: JSON.stringify({ p_item: item.id, p_uid: id, p_zone: needZone() ? zone : "", p_pay: state.pay }) });
+            }
+            return r;
+          })
           .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
           .then((code) => {
             try { localStorage.setItem("rz_last_order", code); } catch (e) {}
