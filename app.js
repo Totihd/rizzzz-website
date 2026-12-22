@@ -1627,4 +1627,47 @@
       c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.showQris(); } });
     });
   })();
+
+/* Popup order terbaru (data asli dari order yang sudah Selesai, ID disamarkan di database) */
+(function () {
+  "use strict";
+  try { if (sessionStorage.getItem("rz_proof_off")) return; } catch (e) {}
+  const css = document.createElement("style");
+  css.textContent = ".proof{position:fixed;left:12px;bottom:84px;z-index:60;max-width:min(320px,calc(100vw - 90px));display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--panel,#fff);color:var(--text,#111);border:3px solid var(--text,#111);border-radius:16px;box-shadow:0 4px 0 var(--text,#111);font-size:13px;line-height:1.35;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .35s,transform .35s}.proof.on{opacity:1;transform:none;pointer-events:auto}.proof b{display:block;font-size:13px}.proof small{color:var(--dim,#666)}.proof i{font-style:normal;font-size:20px}.proof button{all:unset;cursor:pointer;margin-left:4px;padding:4px 6px;color:var(--dim,#666);font-size:16px}@media(min-width:900px){.proof{bottom:20px}}@media(prefers-reduced-motion:reduce){.proof{transition:none}}";
+  document.head.append(css);
+  const box = document.createElement("div");
+  box.className = "proof"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
+  const ico = document.createElement("i"); ico.textContent = "\u2728";
+  const txt = document.createElement("div");
+  const x = document.createElement("button"); x.type = "button"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Tutup");
+  box.append(ico, txt, x); document.body.append(box);
+  let stop = false;
+  x.addEventListener("click", () => { stop = true; box.classList.remove("on"); try { sessionStorage.setItem("rz_proof_off", "1"); } catch (e) {} });
+  const ago = (d) => {
+    const m = Math.max(1, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+    if (m < 60) return m + " menit lalu";
+    if (m < 1440) return Math.round(m / 60) + " jam lalu";
+    return Math.round(m / 1440) + " hari lalu";
+  };
+  fetch(SUPABASE_URL + "/rest/v1/rpc/order_terbaru", { method: "POST", headers: SUPA_HEADERS, body: "{}" })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => {
+      if (!Array.isArray(rows) || !rows.length) return;
+      let i = 0;
+      const show = () => {
+        if (stop) return;
+        const r = rows[i % rows.length]; i++;
+        txt.replaceChildren();
+        const b = document.createElement("b");
+        b.textContent = r.uid + (r.zone ? " (" + r.zone + ")" : "") + " baru top up";
+        const s = document.createElement("small");
+        s.textContent = r.produk + " \u00b7 " + ago(r.kapan);
+        txt.append(b, s);
+        box.classList.add("on");
+        setTimeout(() => { box.classList.remove("on"); setTimeout(show, 5000); }, 4500);
+      };
+      setTimeout(show, 9000);
+    })
+    .catch(() => {});
+})();
 })();
