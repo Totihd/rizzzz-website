@@ -1377,11 +1377,21 @@
           state.pay = name;
           [...pays.children].forEach((c) => c.setAttribute("aria-checked", String(c === b)));
           draw();
+          goStep(s4);
         });
         pays.append(b);
       });
       s3.append(pays, mk("p", "Nomor tujuan dan nominal akhir dikonfirmasi admin lewat WhatsApp. Jangan kasih OTP atau kata sandi ke siapa pun.", "field-note"));
 
+      const goStep = (el) => {
+        const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const go = () => {
+          const top = el.getBoundingClientRect().top + window.scrollY - 80;
+          if (Math.abs(top - window.scrollY) > 24) window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
+        };
+        setTimeout(go, 80);
+        setTimeout(go, 900);
+      };
       const sum = mk("div", "", "tu-sum");
       const s4 = mk("div", "", "panel");
       const submit = mk("button", "Pesan Sekarang", "btn btn--primary btn--block");
@@ -1424,7 +1434,7 @@
           b.setAttribute("role", "radio");
           b.setAttribute("aria-checked", String(!!state.item && state.item.id === r.id));
           b.append(mk("span", r.label, "tu-card__name"), mk("span", IDR(r.price), "tu-card__price"));
-          b.addEventListener("click", () => { state.item = r; draw(); });
+          b.addEventListener("click", () => { state.item = r; draw(); goStep(s3); });
           cards.append(b);
         });
         sum.replaceChildren(
@@ -1669,5 +1679,45 @@
       setTimeout(show, 2500);
     })
     .catch(() => {});
+})();
+
+/* Popup promo jasa pembuatan website: muncul sekali per hari per pengunjung */
+(function () {
+  "use strict";
+  const KEY = "rz_promo_web";
+  try { if (localStorage.getItem(KEY) === new Date().toDateString()) return; } catch (e) {}
+  const css = document.createElement("style");
+  css.textContent = ".promo{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(8,20,40,.72);opacity:0;transition:opacity .3s}.promo.on{display:flex}.promo.show{opacity:1}.promo__box{position:relative;width:min(92vw,520px);max-height:92vh;transform:scale(.94);transition:transform .3s}.promo.show .promo__box{transform:none}.promo__box a{display:block;line-height:0}.promo__box img{width:100%;max-height:86vh;object-fit:contain;border-radius:18px;box-shadow:0 18px 50px #0008;background:#0a2fd0}.promo__x{position:absolute;top:-14px;right:-8px;width:40px;height:40px;border-radius:50%;border:3px solid #fff;background:#0f2740;color:#fff;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}.promo__hint{margin:10px 0 0;text-align:center;color:#fff;font-size:13px}@media(prefers-reduced-motion:reduce){.promo,.promo__box{transition:none}}";
+  document.head.append(css);
+  const wrap = document.createElement("div");
+  wrap.className = "promo"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "Promo jasa pembuatan website");
+  const box = document.createElement("div"); box.className = "promo__box";
+  const a = document.createElement("a");
+  a.href = "https://wa.me/6282289148143?text=" + encodeURIComponent("Halo, saya mau tanya jasa pembuatan website.");
+  a.target = "_blank"; a.rel = "noopener";
+  const img = document.createElement("img"); img.src = "assets/promo-web.webp"; img.alt = "Jasa pembuatan website mulai Rp299.000, order lewat WhatsApp 0822-8914-8143"; img.decoding = "async";
+  a.append(img);
+  const x = document.createElement("button"); x.type = "button"; x.className = "promo__x"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Tutup");
+  const hint = document.createElement("p"); hint.className = "promo__hint"; hint.textContent = "Tekan gambar untuk chat WhatsApp";
+  box.append(a, x, hint); wrap.append(box); document.body.append(wrap);
+  const close = () => {
+    wrap.classList.remove("show");
+    setTimeout(() => wrap.classList.remove("on"), 300);
+    try { localStorage.setItem(KEY, new Date().toDateString()); } catch (e) {}
+    document.removeEventListener("keydown", onKey);
+  };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  x.addEventListener("click", close);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
+  a.addEventListener("click", () => setTimeout(close, 100));
+  const open = () => {
+    wrap.classList.add("on");
+    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add("show")));
+    document.addEventListener("keydown", onKey);
+    x.focus({ preventScroll: true });
+  };
+  img.addEventListener("load", () => setTimeout(open, 4200), { once: true });
+  img.addEventListener("error", () => wrap.remove(), { once: true });
+  const pre = new Image(); pre.src = img.src;
 })();
 })();
