@@ -1769,42 +1769,30 @@
   const pre = new Image(); pre.src = img.src;
 })();
 
-/* Popup download aplikasi Android (hanya di HP Android, bukan di dalam aplikasinya sendiri) */
+/* Banner download aplikasi Android: tampil terus di bawah (HP Android saja, bukan di dalam aplikasinya) */
 (function () {
   "use strict";
   const ua = navigator.userAgent || "";
   if (!/Android/i.test(ua) || /\bwv\b|; wv\)/i.test(ua) || /RizzzStore/i.test(ua)) return;
-  const KEY = "rz_app_popup", APK = "assets/app/rizzzstore.apk";
-  try { const t = Number(localStorage.getItem(KEY) || 0); if (t && Date.now() - t < 3 * 86400000) return; } catch (e) {}
+  const APK = "assets/rizzzstore.apk";
+  try { if (sessionStorage.getItem("rz_dl_off")) return; } catch (e) {}
   const css = document.createElement("style");
-  css.textContent = ".dl{position:fixed;inset:0;z-index:190;display:none;align-items:flex-end;justify-content:center;padding:14px;background:rgba(8,20,40,.55);opacity:0;transition:opacity .3s}.dl.on{display:flex}.dl.show{opacity:1}.dl__box{width:min(100%,430px);background:var(--panel,#fff);color:var(--text,#111);border:3px solid var(--text,#111);border-radius:22px;box-shadow:0 6px 0 var(--text,#111);padding:18px;transform:translateY(30px);transition:transform .3s}.dl.show .dl__box{transform:none}.dl__top{display:flex;gap:12px;align-items:center;margin-bottom:10px}.dl__top img{width:56px;height:56px;border-radius:14px;border:3px solid var(--text,#111);background:#fff;object-fit:cover}.dl__top b{display:block;font-size:1.1rem}.dl__top small{color:var(--dim,#666)}.dl__box p{margin:8px 0;font-size:14px;line-height:1.45}.dl__btn{display:block;width:100%;text-align:center;padding:13px;border-radius:999px;border:3px solid var(--text,#111);background:var(--accent,#19a7e8);color:#04243a;font:inherit;font-weight:900;text-decoration:none;box-shadow:0 4px 0 var(--text,#111);margin-top:12px}.dl__later{all:unset;display:block;text-align:center;width:100%;margin-top:10px;padding:8px;color:var(--dim,#666);font-size:14px;cursor:pointer}.dl__note{font-size:12px!important;color:var(--dim,#666)}@media(prefers-reduced-motion:reduce){.dl,.dl__box{transition:none}}";
+  css.textContent = ".dlbar{position:fixed;left:10px;right:10px;bottom:76px;z-index:58;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;background:var(--panel,#fff);color:var(--text,#111);border:3px solid var(--text,#111);border-radius:18px;box-shadow:0 4px 0 var(--text,#111);max-width:460px;margin:0 auto;transform:translateY(20px);opacity:0;transition:transform .35s,opacity .35s}.dlbar.on{transform:none;opacity:1}.dlbar img{width:38px;height:38px;border-radius:10px;border:2px solid var(--text,#111);background:#fff;object-fit:cover;flex:none}.dlbar div{flex:1;min-width:0;line-height:1.25}.dlbar b{display:block;font-size:14px}.dlbar small{color:var(--dim,#666);font-size:12px}.dlbar a{flex:none;padding:9px 14px;border-radius:999px;border:2px solid var(--text,#111);background:var(--accent,#19a7e8);color:#04243a;font-weight:900;font-size:13px;text-decoration:none}.dlbar button{all:unset;cursor:pointer;flex:none;padding:6px 8px;color:var(--dim,#666);font-size:18px}body.has-dl .proof{bottom:150px}body.has-dl .wa-float{bottom:150px!important}@media(prefers-reduced-motion:reduce){.dlbar{transition:none}}";
   document.head.append(css);
-  const wrap = document.createElement("div");
-  wrap.className = "dl"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "Download aplikasi RizzzStore");
-  const box = document.createElement("div"); box.className = "dl__box";
-  const top = document.createElement("div"); top.className = "dl__top";
+  const bar = document.createElement("div"); bar.className = "dlbar"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Download aplikasi RizzzStore");
   const logo = document.createElement("img"); logo.src = "assets/logo.png"; logo.alt = "";
-  const tt = document.createElement("div");
+  const tx = document.createElement("div");
   const b = document.createElement("b"); b.textContent = "Aplikasi RizzzStore";
-  const sm = document.createElement("small"); sm.textContent = "Android \u00b7 sekitar 9,7 MB";
-  tt.append(b, sm); top.append(logo, tt);
-  const p1 = document.createElement("p"); p1.textContent = "Pasang di HP-mu biar buka toko tinggal satu ketukan dari layar utama.";
-  const dl = document.createElement("a"); dl.className = "dl__btn"; dl.href = APK; dl.setAttribute("download", "RizzzStore.apk"); dl.textContent = "Download Aplikasi";
-  const later = document.createElement("button"); later.type = "button"; later.className = "dl__later"; later.textContent = "Nanti aja";
-  const note = document.createElement("p"); note.className = "dl__note";
-  note.textContent = "Kalau muncul peringatan \"sumber tidak dikenal\" saat memasang, pilih Izinkan. Itu biasa untuk aplikasi di luar Play Store. Pasang hanya dari website ini.";
-  box.append(top, p1, dl, later, note); wrap.append(box); document.body.append(wrap);
-  const close = () => {
-    wrap.classList.remove("show"); setTimeout(() => wrap.classList.remove("on"), 300);
-    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
-  };
-  later.addEventListener("click", close);
-  wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
-  dl.addEventListener("click", () => setTimeout(close, 400));
-  const open = () => {
-    if (document.querySelector(".promo.on")) { setTimeout(open, 1500); return; }
-    wrap.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add("show")));
-  };
-  setTimeout(open, 6000);
+  const sm = document.createElement("small"); sm.textContent = "Android \u00b7 9,7 MB";
+  tx.append(b, sm);
+  const dl = document.createElement("a"); dl.href = APK; dl.setAttribute("download", "RizzzStore.apk"); dl.textContent = "Download";
+  const x = document.createElement("button"); x.type = "button"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Tutup");
+  bar.append(logo, tx, dl, x); document.body.append(bar);
+  x.addEventListener("click", () => {
+    bar.classList.remove("on"); document.body.classList.remove("has-dl");
+    setTimeout(() => bar.remove(), 350);
+    try { sessionStorage.setItem("rz_dl_off", "1"); } catch (e) {}
+  });
+  setTimeout(() => { bar.classList.add("on"); document.body.classList.add("has-dl"); }, 2500);
 })();
 })();
