@@ -1271,8 +1271,17 @@
     .then((r) => (r.ok ? r.json() : []))
     .then((rows) => {
       if (!rows.length) return;
+      const nowMs = Date.now();
+      rows.forEach((r) => {
+        r.price_normal = r.price;
+        r.flashOn = r.flash_price > 0 && r.flash_price < r.price && !!r.flash_end && new Date(r.flash_end).getTime() > nowMs;
+        if (r.flashOn) r.price = r.flash_price;
+      });
+      const offPct = (r) => Math.round((1 - r.price / r.price_normal) * 100);
       const css = document.createElement("style");
       css.textContent =
+        ".tu-card__old{font-size:12px;color:var(--faint);font-family:var(--mono)}.tu-card{position:relative}.tu-card__off{position:absolute;top:8px;right:8px;background:#ff5d8f;color:#fff;border:2px solid var(--text);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:900}" +
+        ".flash{position:relative;z-index:1;margin:26px 0 6px}.flash__head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.flash__head h2{margin:0;font-size:1.35rem}.flash__time{background:var(--text);color:#fff;border-radius:999px;padding:4px 12px;font-family:var(--mono);font-weight:800;font-size:13px}.flash__row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(min-width:760px){.flash__row{grid-template-columns:repeat(3,minmax(0,1fr))}}.flash__card{font:inherit;color:var(--text);text-align:left;position:relative;display:grid;gap:2px;padding:14px;background:#fff7d6;border:3px solid var(--text);border-radius:18px;box-shadow:0 5px 0 var(--text);cursor:pointer}.flash__card:active{transform:translateY(4px);box-shadow:0 1px 0 var(--text)}.flash__card b{font-size:1.02rem;padding-right:40px}.flash__card strong{font-family:var(--mono);font-size:1.15rem;margin-top:8px}.flash__card s{color:var(--faint);font-size:12px;font-family:var(--mono)}.flash__card .tu-card__off{top:10px;right:10px}" +
         ".tu-step{margin-bottom:16px}.tu-step__head{display:flex;align-items:center;gap:12px;margin-bottom:16px}" +
         ".tu-num{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--accent);color:#061225;font-weight:800;font-family:var(--mono)}" +
         ".tu-step__title{font-weight:700;font-size:1.05rem}" +
@@ -1434,6 +1443,7 @@
           b.setAttribute("role", "radio");
           b.setAttribute("aria-checked", String(!!state.item && state.item.id === r.id));
           b.append(mk("span", r.label, "tu-card__name"), mk("span", IDR(r.price), "tu-card__price"));
+          if (r.flashOn) { b.append(mk("span", IDR(r.price_normal), "tu-card__old"), mk("span", "-" + offPct(r) + "%", "tu-card__off")); b.lastChild.previousSibling.style.textDecoration = "line-through"; }
           b.addEventListener("click", () => { state.item = r; draw(); goStep(s3); });
           cards.append(b);
         });
@@ -1481,7 +1491,45 @@
           .finally(() => { submit.disabled = false; });
       });
 
+      window.pickTopup = (id) => {
+        const r = rows.find((x) => x.id === id); if (!r) return;
+        state.game = r.game; state.category = r.category || "Diamond"; state.item = r; draw(); goStep(s3);
+      };
       $("main").insertBefore(section, document.getElementById("akun") || $("#order"));
+      const fl = rows.filter((r) => r.flashOn).sort((a, b) => offPct(b) - offPct(a)).slice(0, 6);
+      const home = document.getElementById("home");
+      if (fl.length && home) {
+        const wrap = document.createElement("section"); wrap.className = "flash shell"; wrap.setAttribute("data-view-in", "home");
+        const head = document.createElement("div"); head.className = "flash__head";
+        const h = document.createElement("h2"); h.textContent = "\u26a1 Flash Sale";
+        const tm = document.createElement("span"); tm.className = "flash__time";
+        head.append(h, tm);
+        const row = document.createElement("div"); row.className = "flash__row";
+        fl.forEach((r) => {
+          const c = document.createElement("button"); c.type = "button"; c.className = "flash__card";
+          const n = document.createElement("b"); n.textContent = r.label;
+          const p = document.createElement("strong"); p.textContent = IDR(r.price);
+          const o = document.createElement("s"); o.textContent = IDR(r.price_normal);
+          const off = document.createElement("span"); off.className = "tu-card__off"; off.textContent = "-" + offPct(r) + "%";
+          c.append(n, p, o, off);
+          c.addEventListener("click", () => {
+            const d = document.querySelector('.dock__btn[data-page="topup"]'); if (d) d.click();
+            setTimeout(() => window.pickTopup && window.pickTopup(r.id), 350);
+          });
+          row.append(c);
+        });
+        wrap.append(head, row);
+        const anchor = home.querySelector(".kw-cats");
+        if (anchor) anchor.parentNode.insertBefore(wrap, anchor.previousElementSibling || anchor); else home.append(wrap);
+        const endAt = Math.min(...fl.map((r) => new Date(r.flash_end).getTime()));
+        const tick = () => {
+          const left = endAt - Date.now();
+          if (left <= 0) { wrap.remove(); clearInterval(iv); return; }
+          const t = Math.floor(left / 1000), hh = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = t % 60;
+          tm.textContent = "Berakhir " + String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0") + ":" + String(ss).padStart(2, "0");
+        };
+        const iv = setInterval(tick, 1000); tick();
+      }
       draw();
     })
     .catch(() => {});
