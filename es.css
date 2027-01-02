@@ -73,3 +73,5 @@ h1,h2,h3,.btn,.dock__btn{font-family:var(--display);font-weight:900}
 .tu-pay img{background:#fff;border-radius:8px;padding:3px;box-sizing:border-box}
 .tu-sum,.tu-pays{color:var(--text)}
 @media(min-width:760px){.kw-hero{padding-top:44px;padding-bottom:18px}.kw-mas::before{width:72%}.kw-mas{min-height:360px}.kw-mas img{height:340px}}
+.trx-pay{margin:10px 0}.trx-pay__info{text-align:center;font-size:14px}.trx-pay__qr{display:block;margin:10px auto;width:240px;max-width:100%;height:auto;border:3px solid #0f2740;border-radius:16px;background:#fff;padding:8px}
+.trx-pay__amt{font-size:16px;margin:6px 0 2px}.trx-pay__amt b{font-size:22px}.trx-pay__sub{font-size:12.5px;color:var(--dim);margin:4px 0}.trx-pay__cd{font-weight:700;margin:6px 0}

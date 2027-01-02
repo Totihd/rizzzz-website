@@ -618,6 +618,57 @@
       '<a class="btn btn--ghost btn--block" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/' + WHATSAPP + "?text=" + encodeURIComponent("Halo, saya mau tanya order " + r.code) + '">Chat admin</a></div></div>';
   }
 
+  // ===== Bayar QRIS otomatis (butuh /api/pay di Vercel). Kalau belum aktif, tampilan lama tetap jalan. =====
+  let payOn = null;
+  function payEnabled() {
+    if (payOn === null) payOn = fetch("/api/pay").then((r) => (r.ok ? r.json() : { enabled: false })).then((j) => !!j.enabled).catch(() => false);
+    return payOn;
+  }
+  async function payBox(out, row, refresh) {
+    const st = row.status === "Menunggu" ? "Menunggu dicek" : row.status;
+    if (!["Menunggu dicek", "Silakan bayar", "Kedaluwarsa"].includes(st)) return;
+    if (!(await payEnabled())) return;
+    const old = out.querySelector("[data-trx-qris]"); if (old) old.remove();
+    const hint = out.querySelector(".trx-hint"); if (hint) hint.textContent = st === "Kedaluwarsa" ? "QRIS sebelumnya sudah kedaluwarsa. Tekan tombol di bawah untuk bikin yang baru." : "Bayar langsung pakai QRIS di bawah. Pembayaran kedeteksi otomatis, nggak perlu kirim bukti.";
+    const box = document.createElement("div"); box.className = "trx-pay";
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn btn--primary btn--block"; btn.textContent = st === "Kedaluwarsa" ? "Buat QRIS baru" : "Bayar pakai QRIS";
+    const info = document.createElement("div"); info.className = "trx-pay__info";
+    box.append(btn, info);
+    const anchor = out.querySelector(".trx-box a.btn"); anchor.parentNode.insertBefore(box, anchor);
+    let timer = null, tick = null;
+    const stop = () => { clearInterval(timer); clearInterval(tick); };
+    const done = () => { stop(); refresh(); };
+    const show = (j) => {
+      const exp = j.expires ? new Date(j.expires).getTime() : 0;
+      info.innerHTML = '<img class="trx-pay__qr" alt="QRIS pembayaran" width="240" height="240"><p class="trx-pay__amt">Bayar tepat <b></b></p><p class="trx-pay__sub">Sudah termasuk kode unik. Jangan dibulatkan ya.</p><p class="trx-pay__cd" aria-live="polite"></p><p class="trx-pay__sub">Buka aplikasi bank atau e-wallet, pilih Scan, lalu arahkan ke QR ini. Halaman ini otomatis berubah kalau sudah lunas.</p>';
+      info.querySelector("img").src = j.qr;
+      info.querySelector("b").textContent = IDR(j.total);
+      const cd = info.querySelector(".trx-pay__cd");
+      const upd = () => { if (!exp) return; const s = Math.max(0, Math.round((exp - Date.now()) / 1000)); cd.textContent = s ? "Berlaku " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " lagi" : "QR kedaluwarsa, buat yang baru."; if (!s) { stop(); btn.textContent = "Buat QRIS baru"; btn.disabled = false; btn.style.display = ""; } };
+      upd(); tick = setInterval(upd, 1000);
+      btn.style.display = "none";
+      timer = setInterval(async () => {
+        if (!document.body.contains(box)) return stop();
+        try {
+          const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cek_order", { method: "POST", headers: SUPA_HEADERS, body: JSON.stringify({ kode: row.code }) });
+          const x = (await r.json())[0];
+          if (x && x.status !== "Silakan bayar" && x.status !== "Menunggu dicek") done();
+        } catch (e) {}
+      }, 5000);
+    };
+    const go = async () => {
+      btn.disabled = true; info.textContent = "Membuat QRIS...";
+      try {
+        const r = await fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: row.code }) });
+        const j = await r.json();
+        if (!r.ok || !j.ok) { info.textContent = j.message || "Gagal membuat QRIS. Coba lagi atau chat admin."; btn.disabled = false; return; }
+        show(j);
+      } catch (e) { info.textContent = "Koneksi bermasalah. Coba lagi."; btn.disabled = false; }
+    };
+    btn.addEventListener("click", go);
+    if (st === "Silakan bayar" && row.pay_by && new Date(row.pay_by).getTime() > Date.now()) go(); // QR masih berlaku: langsung tampilkan
+  }
+
   let trxPrefill = "";
   window.openTrx = (code) => { trxPrefill = code || ""; setPage("transactions"); };
   function renderTransactions() {
@@ -645,6 +696,7 @@
         out.style.whiteSpace = "normal";
         if (!row) { out.textContent = "Kode tidak ditemukan. Periksa lagi atau hubungi admin."; return; }
         out.innerHTML = trxCard(row);
+        payBox(out, row, () => { try { form.requestSubmit(); } catch (x) {} });
         const q = out.querySelector("[data-trx-qris]"); if (q) q.addEventListener("click", () => window.showQris && window.showQris());
       } catch (e) {
         out.textContent = "Gagal mengecek. Coba lagi nanti.";
